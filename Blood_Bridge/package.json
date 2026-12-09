@@ -1,0 +1,8 @@
+{
+  "name": "blood-bridge-demo-seeder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "seed:demo": "node scripts/seed-demo.mjs" },
+  "dependencies": { "@supabase/supabase-js": "^2.57.0", "dotenv": "^16.4.7" }
+}

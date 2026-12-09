@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#a71930">
+  <meta name="description" content="Blood Bridge connects blood donors with people who need blood donations.">
+  <title>Blood Bridge — Connecting Lives</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="toast-region" aria-live="polite"></div>
+  <header class="site-header" id="top">
+    <a class="brand" href="#home" aria-label="Blood Bridge home"><span class="brand-mark">♥</span><span>blood<span class="brand-light">bridge</span><small>CONNECTING LIVES</small></span></a>
+    <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button>
+    <nav class="main-nav" id="main-nav">
+      <a href="#home">Home</a><a href="#how">How it works</a><a href="#groups">Blood groups</a><a href="#requests">Urgent needs</a><a href="#about">About</a><a href="#contact">Contact</a>
+    </nav>
+    <div class="header-actions"><button class="btn btn-quiet" data-open="login">Log in</button><button class="btn btn-primary" data-open="signup">Join as donor <span>↗</span></button></div>
+  </header>
+
+  <main id="public-view">
+    <section class="hero section-wrap" id="home">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse-dot"></span> EVERY DROP MAKES A DIFFERENCE</div>
+        <h1>Be the reason<br>someone gets<br><em>another tomorrow.</em></h1>
+        <p class="hero-text">A bridge between generous blood donors and people who need them. Find help, offer hope, and make every connection count.</p>
+        <div class="hero-actions"><button class="btn btn-primary btn-large" data-open="signup" data-role="requester">Find blood donors <span>→</span></button><button class="btn btn-outline btn-large" data-open="signup" data-role="donor">Become a donor <span>＋</span></button></div>
+        <div class="trust-line"><div class="avatar-stack"><i>♡</i><i>✚</i><i>♥</i></div><span>A community built around showing up for one another.</span></div>
+      </div>
+      <div class="hero-art">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="hero-card card-top"><span class="mini-icon">✚</span><span><b>Every group matters</b><small>Find a compatible donor</small></span></div>
+        <div class="blood-drop"><div class="drop-heart">♥</div><span>GIVE<br>HOPE</span></div>
+        <div class="hero-card card-bottom"><span class="status-pip"></span><span><b>One connection</b><small>Can change everything.</small></span><span class="arrow-round">↗</span></div>
+        <div class="floating-plus plus-one">＋</div><div class="floating-plus plus-two">✚</div>
+      </div>
+      <div class="hero-footnote"><span>01 / 04</span><span class="foot-line"></span><span>DONATE · CONNECT · SAVE LIVES</span></div>
+    </section>
+
+    <section class="stats-band">
+      <div class="stats-inner">
+        <div><span class="stat-number" id="stat-donors">0</span><span class="stat-label">Registered donors</span></div>
+        <div><span class="stat-number" id="stat-requests">0</span><span class="stat-label">Blood requests</span></div>
+        <div><span class="stat-number" id="stat-fulfilled">0</span><span class="stat-label">Requests fulfilled</span></div>
+        <div class="stats-note"><span class="tiny-heart">♥</span><span>Real people.<br><b>Real impact.</b></span></div>
+      </div>
+    </section>
+
+    <section class="section-wrap section-space" id="how">
+      <div class="section-heading"><div><div class="eyebrow">A SIMPLE WAY TO HELP</div><h2>Small steps.<br><em>Life-changing impact.</em></h2></div><p>Blood Bridge makes it easier to find a donor or become one. The platform helps people connect; medical teams always make final donation and compatibility decisions.</p></div>
+      <div class="steps-grid">
+        <article class="step-card"><span class="step-no">01</span><div class="step-icon blush">♙</div><h3>Create your account</h3><p>Join as a donor or as someone requesting blood for a patient.</p><span class="step-arrow">↗</span></article>
+        <article class="step-card"><span class="step-no">02</span><div class="step-icon blue">⌕</div><h3>Find a connection</h3><p>Search by blood group, city and area to discover available donors.</p><span class="step-arrow">↗</span></article>
+        <article class="step-card"><span class="step-no">03</span><div class="step-icon green">♡</div><h3>Send a request</h3><p>Share the essential details and contact a matching donor.</p><span class="step-arrow">↗</span></article>
+        <article class="step-card"><span class="step-no">04</span><div class="step-icon gold">✦</div><h3>Make an impact</h3><p>Follow request progress and record the outcome after confirmation.</p><span class="step-arrow">↗</span></article>
+      </div>
+    </section>
+
+    <section class="groups-section" id="groups"><div class="section-wrap section-space">
+      <div class="section-heading light-heading"><div><div class="eyebrow">EVERY BLOOD GROUP COUNTS</div><h2>Eight groups.<br><em>One powerful community.</em></h2></div><p>Choose a blood group to start a donor search. Clinical compatibility must always be confirmed by qualified medical professionals.</p></div>
+      <div class="blood-grid" id="public-blood-groups"></div>
+    </div></section>
+
+    <section class="section-wrap section-space" id="requests">
+      <div class="section-heading"><div><div class="eyebrow">COMMUNITY CALLS FOR HELP</div><h2>Urgent needs.<br><em>People ready to help.</em></h2></div><button class="text-link" data-open="signup" data-role="requester">Create a blood request ↗</button></div>
+      <div class="urgent-list" id="public-requests"><div class="empty-state">No public requests yet. Sign in to create the first request.</div></div>
+      <p class="privacy-note">Only requests explicitly marked for public display appear here. Patient-identifying information is never shown in this preview.</p>
+    </section>
+
+    <section class="about-section" id="about"><div class="section-wrap about-grid">
+      <div class="about-visual"><div class="about-circle"><span>♥</span><b>THE POWER<br>OF SHOWING UP</b></div><div class="about-stamp">BLOOD<br>BRIDGE<br>✚</div></div>
+      <div class="about-copy"><div class="eyebrow">WHY BLOOD BRIDGE</div><h2>Because asking<br>for help should<br><em>feel less difficult.</em></h2><p>Blood Bridge is a community-focused platform designed to make donor discovery and blood-request coordination more accessible. It brings useful information into one clear, welcoming experience.</p><div class="value-list"><span>✓ Clear donor discovery</span><span>✓ Request status tracking</span><span>✓ Privacy-conscious profiles</span></div><button class="btn btn-primary" data-open="signup">Be part of the bridge →</button></div>
+    </div></section>
+
+    <section class="section-wrap section-space faq-section" id="faq"><div class="section-heading"><div><div class="eyebrow">GOOD TO KNOW</div><h2>Frequently asked<br><em>questions.</em></h2></div><p>Quick answers about using the Blood Bridge platform.</p></div>
+      <div class="faq-list">
+        <details><summary>Does Blood Bridge collect or store blood?</summary><p>No. Blood Bridge is a connection and coordination platform. Blood collection, screening, compatibility testing and transfusion are handled by qualified healthcare facilities.</p></details>
+        <details><summary>Can anyone become a blood donor?</summary><p>Not everyone is eligible at every time. Donor eligibility is determined by trained healthcare professionals according to local medical guidelines.</p></details>
+        <details><summary>Is a donor match a guarantee of compatibility?</summary><p>No. A matching blood-group label is only a search aid, not a clinical compatibility decision. Hospitals and blood banks must perform the required checks.</p></details>
+        <details><summary>Can I update my availability?</summary><p>Yes. Donors can change their availability from their dashboard. Availability does not guarantee medical eligibility.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <section class="auth-shell hidden" id="auth-view">
+    <div class="auth-aside"><a class="brand brand-white" href="#home"><span class="brand-mark">♥</span><span>blood<span class="brand-light">bridge</span><small>CONNECTING LIVES</small></span></a><div class="auth-aside-copy"><div class="eyebrow">A COMMUNITY OF HOPE</div><h2>One kind act<br>can start a<br><em>chain of good.</em></h2><p>Join a community that believes every person deserves a chance to find help.</p></div><div class="auth-aside-bottom">“The smallest act of kindness is worth more than the grandest intention.”</div></div>
+    <div class="auth-main"><button class="back-home" id="back-home">← Back to home</button><div class="auth-card" id="auth-card"></div></div>
+  </section>
+
+  <section class="app-shell hidden" id="app-view">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand sidebar-brand" href="#"><span class="brand-mark">♥</span><span>blood<span class="brand-light">bridge</span><small>CONNECTING LIVES</small></span></a>
+      <div class="side-label">WORKSPACE</div><nav class="side-nav" id="side-nav"></nav>
+      <div class="sidebar-help"><span>✚</span><b>Need a hand?</b><p>Our platform guide can help you get started.</p><a href="#faq" id="help-link">Visit help centre ↗</a></div>
+      <button class="side-logout" id="logout">↪ &nbsp; Sign out</button>
+    </aside>
+    <div class="app-main"><header class="app-topbar"><button class="mobile-menu app-menu" id="app-menu">☰</button><div><span class="breadcrumb">WORKSPACE /</span> <b id="page-name">Dashboard</b></div><div class="topbar-right"><span class="top-date" id="today-date"></span><button class="notification-btn" id="notification-button" aria-label="Notifications">♧<i id="notification-count"></i></button><div class="user-chip"><span class="user-avatar" id="user-avatar">U</span><span><b id="user-name">User</b><small id="user-role">Member</small></span></div></div></header><div class="app-content" id="app-content"></div></div>
+  </section>
+
+  <section class="section-wrap section-space" id="contact">
+    <div class="section-heading"><div><div class="eyebrow">GET IN TOUCH</div><h2>Questions?<br><em>We're listening.</em></h2></div><p>Send a message about the Blood Bridge demonstration platform. Do not include patient names, medical records or other sensitive information.</p></div>
+    <div class="panel"><form id="contact-form"><div class="form-grid"><div class="field"><label>Your name *</label><input name="name" required maxlength="80"></div><div class="field"><label>Email address *</label><input name="email" type="email" required maxlength="254"></div><div class="field full"><label>Subject *</label><input name="subject" required maxlength="120"></div><div class="field full"><label>Message *</label><textarea name="message" rows="4" minlength="10" maxlength="2000" required></textarea></div></div><button class="btn btn-primary" type="submit">Send message →</button><p class="panel-desc" id="contact-feedback"></p></form></div>
+  </section>
+
+  <footer class="site-footer"><div class="section-wrap footer-main"><a class="brand brand-white" href="#top"><span class="brand-mark">♥</span><span>blood<span class="brand-light">bridge</span><small>CONNECTING LIVES</small></span></a><p>Connecting generous hearts with people who need a helping hand.</p><div class="footer-links"><a href="#how">How it works</a><a href="#about">About</a><a href="#faq">FAQs</a><a href="#contact">Contact</a></div></div><div class="section-wrap footer-bottom"><span>© 2026 Blood Bridge · Student project demonstration</span><span>Made with care <b>♥</b></span></div></footer>
+
+  <dialog id="modal"><div class="modal-inner"><button class="modal-close" id="modal-close" aria-label="Close">×</button><div id="modal-content"></div></div></dialog>
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

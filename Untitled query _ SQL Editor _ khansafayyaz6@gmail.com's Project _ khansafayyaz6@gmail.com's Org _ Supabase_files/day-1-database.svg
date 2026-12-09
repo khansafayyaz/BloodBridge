@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 5 382 425" width="382" height="425" aria-label="Pixel database">
+  <defs>
+    <path id="database-shape" d="M445.926 88.889V59.12H422.361V29.861H393.009L370.463 29.768H373.241V0H73.565V29.768H75.648L47.963 29.861H23.565V59.12H0V88.889H0.093L0 441.435L23.565 442.315V471.528H73.565V500.046H373.194V471.528H422.315V449.954H445.88V88.889H445.926Z"/>
+    <mask id="sticker-edge" x="5" y="5" width="382" height="425" maskUnits="userSpaceOnUse">
+      <use href="#database-shape" transform="translate(20 20) scale(0.789 0.79)" fill="#fff" stroke="#fff" stroke-width="36" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g transform="translate(20 20) scale(0.789 0.79)">
+    <use href="#database-shape" fill="#FAF6E9" stroke="#FAF6E9" stroke-width="36" stroke-linejoin="round"/>
+    <use href="#database-shape" fill="#72BB8C"/>
+    <g fill="#102B23">
+      <path d="M414.073 85.051H384.721V417.366H414.073V85.051Z"/>
+      <path d="M384.677 309.117H337.918V339.21H384.677V309.117Z"/>
+      <path d="M384.677 417.355H337.918V447.448H384.677V417.355Z"/>
+      <path d="M384.677 208.516H337.918V238.608H384.677V208.516Z"/>
+      <path d="M106.622 110.93H61.668V85.19H106.622V55.051H59.863V85.004H32.316V417.319H59.863V447.412H106.622V474.403H337.826V444.31H106.622V417.319H61.668V339.171H106.622V363.616H337.826V333.477H106.622V309.079H61.668V238.569H106.622V268.153H337.826V238.06H106.622V208.43H61.668V140.977H106.622V169.588H337.826V139.449H106.622V110.838V110.93Z"/>
+      <path d="M384.677 110.93H337.918V141.022H384.677V110.93Z"/>
+      <path d="M384.677 55.051H337.918V85.143H384.677V55.051Z"/>
+      <path d="M337.866 24.957H106.662V55.05H337.866V24.957Z"/>
+    </g>
+  </g>
+  <g mask="url(#sticker-edge)" fill="none" stroke-width="1.698" stroke-linejoin="round">
+    <path d="M90.23 -93.72L223.43 34.31L371.17 152.97L528.30 250.83" stroke="#000" stroke-opacity=".2"/>
+    <path d="M88.53 -95.42L221.73 32.61L369.47 151.27L526.60 249.13" stroke="#fff" stroke-opacity=".4"/>
+    <path d="M476.24 208.56L292.27 205.55L102.63 195.77L-81.20 203.21" stroke="#000" stroke-opacity=".2"/>
+    <path d="M474.54 206.86L290.57 203.85L100.93 194.07L-82.90 201.51" stroke="#fff" stroke-opacity=".4"/>
+  </g>
+</svg>
