@@ -87,7 +87,7 @@ def main():
             legacy[tc].add(row["Requirement ID"])
 
     by_req = defaultdict(set)
-    for file, name, text, module_doc in python_tests():
+    for file, name, text, _module_doc in python_tests():
         ids = set(REQ.findall(text))
         for tc in TC.findall(text):
             ids |= legacy.get(tc, set())
