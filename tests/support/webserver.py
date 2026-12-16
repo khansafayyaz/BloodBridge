@@ -25,7 +25,12 @@ def config_script(backend_url, anon_key):
 
 
 class _QuietServer(ThreadingHTTPServer):
-    """Ignore clients that disconnect abruptly (browsers closing at the end of a test)."""
+    """Ignore clients that disconnect abruptly (browsers closing at the end of a test).
+
+    The default listen backlog (5) overflows on Windows when a browser requests many ES modules at once.
+    """
+
+    request_queue_size = 128
 
     def handle_error(self, request, client_address):
         import sys
