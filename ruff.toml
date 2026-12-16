@@ -1,0 +1,8 @@
+# Python lint configuration (tests and QA tooling).
+line-length = 120
+target-version = "py311"
+extend-exclude = [".cache", "node_modules", "reports"]
+
+[lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["E501"]
