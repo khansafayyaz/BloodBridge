@@ -2218,7 +2218,18 @@ function bindGlobal() {
 
 /* ================= APPLICATION INITIALIZATION ================= */
 
+function currentView() {
+  if (!$('#app-view').classList.contains('hidden')) return 'app';
+  if (!$('#auth-view').classList.contains('hidden')) return 'auth';
+  return 'public';
+}
+
+function markAppState(state) {
+  document.documentElement.dataset.appState = state;
+}
+
 async function init() {
+  markAppState('starting');
   bindGlobal();
 
   if (!isConfigured()) {
@@ -2229,6 +2240,7 @@ async function init() {
       'error'
     );
 
+    markAppState('ready');
     return;
   }
 
@@ -2267,15 +2279,17 @@ async function init() {
 
     if (error) throw error;
 
-    if (session?.user) {
+    // The public view is already rendered by loadPublicData(). Never replace a view the visitor opened
+    // while start-up requests were pending (DEF-01); only restore a saved session.
+    if (session?.user && !currentUser) {
       await loadSessionProfile(session.user);
-    } else {
-      showPublic();
     }
 
   } catch (error) {
     fail(error, 'Blood Bridge could not initialize.');
-    showPublic();
+    if (currentView() === 'public') showPublic();
+  } finally {
+    markAppState('ready');
   }
 }
 

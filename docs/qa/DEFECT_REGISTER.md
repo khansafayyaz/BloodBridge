@@ -18,8 +18,8 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 16 |
-| Resolved | 1 |
+| Open | 15 |
+| Resolved | 2 |
 
 | Verification status | Count |
 |---|---|
@@ -31,7 +31,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 
 | ID | Legacy | Module | Title | Severity | Priority | Verification | Status |
 |---|---|---|---|---|---|---|---|
-| [DEF-01](#def-01) | ST-06 / DEF-01 (SQE report) | Initialisation / Auth UI | Start-up race resets the view the user opened | High | P1 | Runtime-reproduced | Open |
+| [DEF-01](#def-01) | ST-06 / DEF-01 (SQE report) | Initialisation / Auth UI | Start-up race resets the view the user opened | High | P1 | Runtime-reproduced | Resolved (M4) |
 | [DEF-02](#def-02) | — | Layout | Contact section visible outside the public view | Medium | P2 | Runtime-reproduced | Open |
 | [DEF-03](#def-03) | — | Static assets | Missing favicon | Low | P4 | Runtime-reproduced | Open |
 | [DEF-04](#def-04) | — | Test infrastructure | Automated tests not isolated or CI-ready | Medium | P1 | Code-confirmed | In progress |
@@ -68,11 +68,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | About 4 s after load the public view replaces the login form; the error text is hidden (test_invalid_login times out). |
 | Severity | High |
 | Priority | P1 |
-| Evidence | M0 runtime reproduction (visibility [auth,public] went [true,false] -> [false,true]); historical ST-06 failure |
+| Evidence | M0 runtime reproduction; M3 deterministic reproduction with 2.5 s injected start-up latency (strict xfail); passes after fix |
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Only show the public view after start-up if the user has not navigated to another view; render the session view only when a session exists. |
 | Regression Test | tests/e2e/test_regression_defects.py::test_def01_login_view_survives_slow_startup |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-02
 

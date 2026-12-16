@@ -24,7 +24,6 @@ def wait_until_startup_settled(driver, control, auth):
 
 
 @pytest.mark.fault_injection
-@pytest.mark.xfail(strict=True, reason="DEF-01 open: start-up race")
 def test_def01_login_view_survives_slow_startup(driver, base_url, control):
     """DEF-01 / ST-06: a user who opens Log in while start-up requests are still pending keeps the login form."""
     slow_startup(control)
@@ -36,7 +35,6 @@ def test_def01_login_view_survives_slow_startup(driver, base_url, control):
 
 
 @pytest.mark.fault_injection
-@pytest.mark.xfail(strict=True, reason="DEF-01 open: start-up race")
 def test_def01_invalid_login_error_visible_after_slow_startup(driver, base_url, control):
     """DEF-01 / TC06: the invalid-login error stays visible when start-up is slow (original failing scenario)."""
     slow_startup(control)
