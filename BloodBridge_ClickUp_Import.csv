@@ -1,0 +1,26 @@
+﻿Task Name,List,Status,Priority,Start Date,Due Date,Date Completed,Task Description
+Develop homepage,Frontend Development,COMPLETED,High,12/01/2026,12/04/2026,12/04/2026,Homepage built and verified by Selenium (page loads).
+Create login and signup forms,Frontend Development,COMPLETED,High,12/01/2026,12/05/2026,12/05/2026,Login and signup forms visible and verified by Selenium.
+Create donor and requester dashboards,Frontend Development,IN PROGRESS,Normal,12/03/2026,12/12/2026,,Dashboards for donors and blood requesters.
+Create blood request interface,Frontend Development,IN PROGRESS,Normal,12/03/2026,12/12/2026,,Form/UI for creating and viewing blood requests.
+Configure Supabase authentication,Backend Development,COMPLETED,High,12/01/2026,12/05/2026,12/05/2026,Supabase auth set up for login/signup.
+Implement donor registration,Backend Development,IN PROGRESS,High,12/04/2026,12/11/2026,,Donor registration logic and storage.
+Implement blood request operations,Backend Development,IN PROGRESS,High,12/04/2026,12/12/2026,,Create/read/update/delete blood requests.
+Implement donor search,Backend Development,IN PROGRESS,Normal,12/06/2026,12/13/2026,,Search donors by blood group and location.
+Implement notifications,Backend Development,TO DO,Low,12/10/2026,12/15/2026,,Notify donors when matching request is created.
+Create user profiles table,Database Integration,COMPLETED,High,12/01/2026,12/04/2026,12/04/2026,user profiles table in Supabase.
+Create blood requests table,Database Integration,IN PROGRESS,High,12/03/2026,12/10/2026,,blood requests table in Supabase.
+Configure database relationships,Database Integration,IN PROGRESS,Normal,12/05/2026,12/11/2026,,Foreign keys between users and requests.
+Configure Row Level Security (RLS),Database Integration,TO DO,Normal,12/09/2026,12/14/2026,,RLS policies so users access only allowed rows.
+Test homepage,Software Testing,COMPLETED,Normal,12/08/2026,12/09/2026,12/09/2026,Selenium: homepage loading - PASSED.
+Test login and signup,Software Testing,COMPLETED,Normal,12/08/2026,12/09/2026,12/09/2026,Selenium: login form visibility and signup form visibility - PASSED.
+Test form validation,Software Testing,COMPLETED,Normal,12/08/2026,12/09/2026,12/09/2026,Selenium: required-field validation - PASSED.
+Test forgot-password feature,Software Testing,COMPLETED,Normal,12/08/2026,12/09/2026,12/09/2026,Selenium: forgot-password form - PASSED.
+Run Selenium automation tests,Software Testing,COMPLETED,High,12/08/2026,12/09/2026,12/09/2026,"Selenium testing was performed to verify homepage loading, login form visibility, signup form visibility, required-field validation, forgot-password form, and invalid login behavior. Result: 5 passed, 1 failed (invalid login)."
+Test APIs using Postman,Software Testing,TO DO,High,12/10/2026,12/13/2026,,"Not done yet. Test auth, donor, blood request and search endpoints in Postman."
+Record invalid-login Selenium failure,Bug Fixes,COMPLETED,High,12/09/2026,12/09/2026,12/09/2026,Selenium invalid-login test FAILED (1 of 6). Recorded as a bug.
+Investigate and fix login error handling,Bug Fixes,IN PROGRESS,Urgent,12/09/2026,12/11/2026,,Invalid credentials must show a proper error message. Keep open until fixed.
+Retest invalid-login scenario,Bug Fixes,TO DO,High,12/11/2026,12/12/2026,,Rerun Selenium invalid-login test after the fix. Keep open until it passes.
+Verify application functionality,Deployment,TO DO,Normal,12/14/2026,12/16/2026,,Final end-to-end check before submission.
+Prepare final project documentation,Deployment,TO DO,Normal,12/14/2026,12/17/2026,,Final report and documentation.
+Collect screenshots and testing evidence,Deployment,TO DO,Normal,12/14/2026,12/17/2026,,"ClickUp screenshots, Selenium results, Postman results."

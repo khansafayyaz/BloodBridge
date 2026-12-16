@@ -1,0 +1,14 @@
+﻿Test ID,Type,Test Case,Steps,Expected Result,Actual Result,Status,Date Run
+TC01,Selenium,Homepage loads,Open homepage URL,"Page loads, title visible",Page loaded,PASS,12/09/2026
+TC02,Selenium,Login form visible,Open login page,"Email, password, login button visible",Visible,PASS,12/09/2026
+TC03,Selenium,Signup form visible,Open signup page,Signup fields and button visible,Visible,PASS,12/09/2026
+TC04,Selenium,Required-field validation,Submit form with empty fields,Validation messages shown,Shown,PASS,12/09/2026
+TC05,Selenium,Forgot-password form,Click Forgot password,Reset form with email field appears,Appeared,PASS,12/09/2026
+TC06,Selenium,Invalid login,"Enter wrong email/password, click login","Clear error message shown, user stays on login",Failed (see bug),FAIL,12/09/2026
+TC07,Postman,Signup API,POST signup with valid data,200/201 and user created,,NOT RUN,
+TC08,Postman,Login API valid,POST login with valid credentials,200 and access token,,NOT RUN,
+TC09,Postman,Login API invalid,POST login with wrong password,400/401 with error message,,NOT RUN,
+TC10,Postman,Create blood request,POST blood request with valid data,201 and record saved,,NOT RUN,
+TC11,Postman,Get blood requests,GET blood requests,200 and list returned,,NOT RUN,
+TC12,Postman,Donor search,GET donors by blood group,200 and matching donors,,NOT RUN,
+TC13,Postman,Unauthorized access (RLS),Request protected data without token,401/403 or empty result,,NOT RUN,
