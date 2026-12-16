@@ -1,0 +1,4 @@
+# Development and test dependencies (Python >= 3.10).
+# Install into a virtual environment:  python -m pip install -r requirements-dev.txt
+pytest==9.2.0
+selenium==4.55.0
