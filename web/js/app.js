@@ -38,7 +38,9 @@ let cache = {
   responses: [],
   donations: [],
   notifications: [],
-  contacts: []
+  contacts: [],
+  donationStatus: null,
+  settings: {}
 };
 
 let publicStats = {
@@ -328,6 +330,21 @@ async function refreshData() {
 
   if (!stats.error && stats.data?.[0]) {
     publicStats = stats.data[0];
+  }
+
+  cache.donationStatus = null;
+  cache.settings = {};
+
+  if (currentUser.role === 'donor') {
+    const status = await supabase.rpc('my_donation_status');
+    if (status.error) throw status.error;
+    cache.donationStatus = status.data?.[0] || null;
+  }
+
+  if (currentUser.role === 'admin') {
+    const settings = await supabase.from('app_settings').select('*');
+    if (settings.error) throw settings.error;
+    cache.settings = Object.fromEntries((settings.data || []).map(row => [row.key, row.value]));
   }
 
   if (currentUser.role === 'requester') {
@@ -714,7 +731,8 @@ async function signup(event) {
     age: selectedRole === 'donor' ? age : null,
     relationship: String(form.get('relationship') || ''),
     verified: false,
-    availability: false
+    availability: false,
+    consent: true
   };
 
   const { data, error } = await supabase.auth.signUp({
@@ -727,7 +745,9 @@ async function signup(event) {
   });
 
   if (error) {
-    errorBox.textContent = error.message;
+    errorBox.textContent = /database error saving new user/i.test(error.message)
+      ? 'Registration could not be completed. If you are registering as a donor, this phone number may already be registered.'
+      : error.message;
     return;
   }
 
@@ -972,6 +992,7 @@ function renderDashboard() {
           : 'Your profile is awaiting admin review.'}
         This is not medical clearance.
       </div>
+      ${accountNotices()}
 
       <div class="dash-grid">
         ${metric('Your blood group', esc(currentUser.blood_group), '♥', 'Your registered blood group')}
@@ -1017,7 +1038,7 @@ function renderDashboard() {
       `Welcome, ${esc(currentUser.full_name.split(' ')[0])}.`,
       'Keep your blood requests organised and follow responses from potential donors.',
       '<button class="btn btn-primary" data-page="create">＋ New request</button>'
-    ) + `
+    ) + accountNotices() + `
       <div class="dash-grid">
         ${metric('Your requests', mine.length, '▤', 'Total requests created')}
         ${metric('Open requests', open.length, '◷', 'Awaiting an outcome')}
@@ -1090,6 +1111,25 @@ function renderDashboard() {
         `
       )}
     </div>`;
+}
+
+/* ================= ACCOUNT NOTICES ================= */
+
+function accountNotices() {
+  const notices = [];
+  if (currentUser.account_disabled) {
+    notices.push('Your account has been disabled by an administrator. Contact the platform administrator for help.');
+  }
+  if (currentUser.role === 'donor' && currentUser.is_active === false) {
+    notices.push('Your donor profile is deactivated, so requesters cannot find you. Reactivate it from My profile.');
+  }
+  const status = cache.donationStatus;
+  if (currentUser.role === 'donor' && status?.within_interval) {
+    notices.push(`Your last recorded donation was on ${dateLabel(status.last_donation_date)}. ` +
+      `This platform uses a preliminary ${Number(status.interval_days)}-day interval, so you are hidden from donor ` +
+      `search and matching until ${dateLabel(status.next_eligible_date)}. This is not a medical eligibility decision.`);
+  }
+  return notices.map(text => `<div class="notice warning" data-account-notice>${esc(text)}</div>`).join('');
 }
 
 /* ================= DONOR REQUESTS ================= */
@@ -1441,6 +1481,10 @@ function renderProfile() {
                 ${groupOptions(currentUser.blood_group)}
               </select>
             </div>
+            <label class="checkline">
+              <input type="checkbox" name="is_active" ${currentUser.is_active === false ? '' : 'checked'}>
+              Keep my donor profile active (visible to requesters and matching)
+            </label>
           ` : ''}
 
           <button class="btn btn-primary">Save changes</button>
@@ -1532,11 +1576,19 @@ function renderUserTable() {
               <td>${esc(profile.role)}</td>
               <td>${esc(profile.blood_group || '—')}</td>
               <td>${esc(profile.city)}</td>
-              <td>${badge(profile.verified ? 'verified' : 'pending')}</td>
+              <td>${profile.account_disabled ? badge('disabled') : badge(profile.verified ? 'verified' : 'pending')}</td>
               <td>
-                ${profile.role === 'donor' && !profile.verified
-                  ? `<button class="mini-btn primary" data-verify="${esc(profile.id)}">Verify</button>`
-                  : ''}
+                <div class="inline-actions">
+                  ${profile.role === 'donor' && !profile.verified
+                    ? `<button class="mini-btn primary" data-verify="${esc(profile.id)}">Verify</button>`
+                    : ''}
+                  ${profile.id === currentUser.id ? '' : `
+                    <button class="mini-btn ${profile.account_disabled ? '' : 'danger'}"
+                      data-toggle-disabled="${esc(profile.id)}"
+                      data-disabled="${profile.account_disabled ? 'false' : 'true'}">
+                      ${profile.account_disabled ? 'Enable' : 'Disable'}
+                    </button>`}
+                </div>
               </td>
             </tr>
           `).join('') ||
@@ -1724,6 +1776,20 @@ function renderAnalytics() {
       )}
     </div>
 
+    ${panel(
+      'Donation interval (FR-07)',
+      `
+        <form id="interval-form" class="toolbar">
+          <label for="interval-days">Days between recorded donations</label>
+          <input id="interval-days" name="days" class="search-input" type="number" min="1" max="365" required
+            value="${esc(cache.settings.donation_interval_days ?? 56)}">
+          <button class="mini-btn primary" type="submit">Save interval</button>
+        </form>
+        <p class="panel-desc">A preliminary platform filter based on self-reported donation history,
+          not a medical eligibility rule. Donors inside the interval are hidden from search and matching.</p>
+      `
+    )}
+
     <button class="btn btn-outline" data-export-report>
       Download CSV report ↓
     </button>`;
@@ -1864,6 +1930,45 @@ async function verifyUser(id) {
   toast('Donor profile reviewed.', 'success');
 }
 
+async function setAccountDisabled(id, disabled) {
+  const { error } = await supabase
+    .from('profiles')
+    .update({ account_disabled: disabled })
+    .eq('id', id);
+
+  if (error) {
+    fail(error);
+    return;
+  }
+
+  await refreshData();
+  renderPage(activePage);
+  toast(disabled ? 'Account disabled.' : 'Account enabled.', 'success');
+}
+
+async function saveInterval(event) {
+  const days = Number(new FormData(event.currentTarget).get('days'));
+
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    toast('Enter a whole number of days from 1 to 365.', 'error');
+    return;
+  }
+
+  const { error } = await supabase
+    .from('app_settings')
+    .update({ value: days })
+    .eq('key', 'donation_interval_days');
+
+  if (error) {
+    fail(error);
+    return;
+  }
+
+  await refreshData();
+  renderPage('analytics');
+  toast('Donation interval saved.', 'success');
+}
+
 async function saveProfile(event) {
   event.preventDefault();
 
@@ -1878,6 +1983,10 @@ async function saveProfile(event) {
 
   if (form.has('blood_group')) {
     updates.blood_group = String(form.get('blood_group'));
+  }
+
+  if (currentUser.role === 'donor') {
+    updates.is_active = form.has('is_active');
   }
 
   const { error } = await supabase
@@ -2050,6 +2159,10 @@ function bindPageEvents() {
     $('#profile-form').addEventListener('submit', guardedSubmit(saveProfile));
   }
 
+  if (activePage === 'analytics') {
+    $('#interval-form').addEventListener('submit', guardedSubmit(saveInterval));
+  }
+
   if (activePage === 'users') {
     renderUserTable();
 
@@ -2192,6 +2305,16 @@ function bindGlobal() {
 
     if (verify) {
       await runAction(verify, () => verifyUser(verify.dataset.verify));
+      return;
+    }
+
+    const toggleDisabled = event.target.closest('[data-toggle-disabled]');
+
+    if (toggleDisabled) {
+      await runAction(toggleDisabled, () => setAccountDisabled(
+        toggleDisabled.dataset.toggleDisabled,
+        toggleDisabled.dataset.disabled === 'true'
+      ));
       return;
     }
 

@@ -16,11 +16,13 @@ const requesters=[['Maryam Khalid','Lahore','Johar Town'],['Omar Farooq','Islama
 const existing=(await admin.auth.admin.listUsers({page:1,perPage:1000}));
 if(existing.error)throw existing.error;
 const byEmail=new Map(existing.data.users.map(u=>[u.email,u]));
+// Each fictional account gets a distinct fictional number (donor numbers must be unique, FR-04).
+let phoneSequence=0;
 async function ensureUser(email,name,role,extra={}){
   let user=byEmail.get(email);
   if(!user){const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name,role,...extra}});if(error)throw error;user=data.user;byEmail.set(email,user);}
   const {error:passwordError}=await admin.auth.admin.updateUserById(user.id,{password});if(passwordError)throw passwordError;
-  const profile={id:user.id,full_name:name,phone:'+92 300 0000000',city:extra.city||'Lahore',area:extra.area||'',role,blood_group:extra.blood_group||null,age:extra.age||null,availability:role==='donor',verified:role==='donor'};
+  const profile={id:user.id,full_name:name,phone:'+92 300 '+String(1000001+phoneSequence++),city:extra.city||'Lahore',area:extra.area||'',role,blood_group:extra.blood_group||null,age:extra.age||null,availability:role==='donor',verified:role==='donor'};
   const {error}=await admin.from('profiles').upsert(profile);if(error)throw error;
   return user.id;
 }
