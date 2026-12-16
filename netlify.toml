@@ -1,5 +1,6 @@
+# Static site: no build step. Only the web/ directory is published.
 [build]
-  publish = "."
+  publish = "web"
 
 [[headers]]
   for = "/*"
