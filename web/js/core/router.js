@@ -42,16 +42,19 @@ export function renderSidebar() {
   $('#side-nav').innerHTML =
     (menus[state.currentUser.role] || menus.requester)
       .map(([key, icon, label]) => `
-        <button data-page="${key}" class="${state.activePage === key ? 'active' : ''}">
+        <button data-page="${key}" class="${state.activePage === key ? 'active' : ''}"
+          ${state.activePage === key ? 'aria-current="page"' : ''}>
           <span>${icon}</span>${label}
         </button>
       `).join('');
 
-  const unread = notificationsForMe().some(
-    notification => !notification.is_read
-  );
+  const unread = notificationsForMe().filter(notification => !notification.is_read).length;
+  const badge = $('#notification-count');
 
-  $('#notification-count').style.display = unread ? 'block' : 'none';
+  badge.textContent = unread > 99 ? '99+' : String(unread);
+  badge.style.display = unread ? 'grid' : 'none';
+  $('#notification-button').setAttribute('aria-label',
+    unread ? `Notifications (${unread} unread)` : 'Notifications');
 }
 
 /* ---- Page Rendering ---- */

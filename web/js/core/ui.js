@@ -4,6 +4,35 @@ import { supabase } from './supabase.js';
 /* ---- Helpers ---- */
 export const $ = (selector, root = document) => root.querySelector(selector);
 
+/* ---- Accessible form labels (DEF-15) ----
+   Templates render <div class="field"><label>Text</label><input ...></div>. Link each label to its control so
+   assistive technology announces the field name. Runs for every rendered subtree via a MutationObserver. */
+let labelSequence = 0;
+
+export function associateLabels(root = document) {
+  root.querySelectorAll?.('.field').forEach(field => {
+    const label = field.querySelector(':scope > label');
+    const control = field.querySelector(':scope > input, :scope > select, :scope > textarea');
+    if (!label || !control || label.htmlFor) return;
+    if (!control.id) {
+      labelSequence += 1;
+      control.id = `field-${control.name || 'input'}-${labelSequence}`;
+    }
+    label.htmlFor = control.id;
+  });
+}
+
+export function observeLabels() {
+  associateLabels(document);
+  new MutationObserver(records => {
+    for (const record of records) {
+      record.addedNodes.forEach(node => {
+        if (node.nodeType === Node.ELEMENT_NODE) associateLabels(node.parentElement || node);
+      });
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
 
 export const isConfigured = () => !!supabase;
 
@@ -16,6 +45,7 @@ export function toast(message, type = '') {
 
   const element = document.createElement('div');
   element.className = `toast ${type}`;
+  element.setAttribute('role', type === 'error' ? 'alert' : 'status');
   element.textContent = message;
   region.append(element);
 

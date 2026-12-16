@@ -16,8 +16,8 @@ export function renderUsers() {
   ) + `
     <div class="panel">
       <div class="toolbar">
-        <input class="search-input" id="user-search" placeholder="Search name or city">
-        <select class="search-input" id="user-role-filter">
+        <input class="search-input" id="user-search" placeholder="Search name or city" aria-label="Search members by name or city">
+        <select class="search-input" id="user-role-filter" aria-label="Filter members by role">
           <option value="all">All roles</option>
           <option value="donor">Donors</option>
           <option value="requester">Requesters</option>
@@ -90,14 +90,14 @@ export function renderAdminRequests() {
   ) + `
     <div class="panel">
       <div class="toolbar">
-        <select class="search-input" id="request-status-filter">
+        <select class="search-input" id="request-status-filter" aria-label="Filter requests by status">
           <option value="all">All statuses</option>
           <option>pending</option>
           <option>contacted</option>
           <option>fulfilled</option>
           <option>cancelled</option>
         </select>
-        <input class="search-input" id="request-search"
+        <input class="search-input" id="request-search" aria-label="Search requests by group, city or hospital"
           placeholder="Search group, city or hospital">
       </div>
       <div id="admin-request-table"></div>

@@ -12,6 +12,8 @@ export function setView(view) {
   $('#auth-view').classList.toggle('hidden', view !== 'auth');
   $('#app-view').classList.toggle('hidden', view !== 'app');
   $('.site-footer').classList.toggle('hidden', view !== 'public');
+  // The public site header belongs to the public view only (DEF-23).
+  $('.site-header').classList.toggle('hidden', view !== 'public');
 
   window.scrollTo(0, 0);
 }

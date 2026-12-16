@@ -24,7 +24,7 @@ const CLICK_ACTIONS = [
   ['[data-page]', el => {
     if (!state.currentUser) return;
     renderPage(el.dataset.page);
-    $('#sidebar').classList.remove('open');
+    toggleMenu('#app-menu', '#sidebar', false);
   }],
   ['[data-public-group]', () => {
     state.selectedRole = 'requester';
@@ -53,20 +53,22 @@ async function handleActionClick(event) {
   }
 }
 
+/* Opens/closes a menu and keeps aria-expanded in sync (DEF-17). */
+function toggleMenu(buttonSelector, menuSelector, force) {
+  const open = $(menuSelector).classList.toggle('open', force);
+  $(buttonSelector).setAttribute('aria-expanded', String(open));
+}
+
 /* ---- Global Events ---- */
 export function bindGlobal() {
   $('#contact-form').addEventListener('submit', guardedSubmit(submitContact));
 
   document.addEventListener('click', handleActionClick);
 
-  $('#mobile-menu').addEventListener('click', () => {
-    $('#main-nav').classList.toggle('open');
-  });
+  $('#mobile-menu').addEventListener('click', () => toggleMenu('#mobile-menu', '#main-nav'));
 
   $('#main-nav').addEventListener('click', event => {
-    if (event.target.tagName === 'A') {
-      $('#main-nav').classList.remove('open');
-    }
+    if (event.target.tagName === 'A') toggleMenu('#mobile-menu', '#main-nav', false);
   });
 
   $('#back-home').addEventListener('click', showPublic);
@@ -87,9 +89,7 @@ export function bindGlobal() {
     toast('You have signed out.');
   });
 
-  $('#app-menu').addEventListener('click', () => {
-    $('#sidebar').classList.toggle('open');
-  });
+  $('#app-menu').addEventListener('click', () => toggleMenu('#app-menu', '#sidebar'));
 
   $('#modal-close').addEventListener('click', () => {
     $('#modal').close();

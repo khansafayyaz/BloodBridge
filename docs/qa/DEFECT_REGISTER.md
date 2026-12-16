@@ -18,8 +18,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 5 |
-| Resolved | 18 |
+| Resolved | 23 |
 
 | Verification status | Count |
 |---|---|
@@ -45,16 +44,16 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-12](#def-12) | SEC-07 | Security / Admin export | CSV formula injection in request report | Medium | P2 | Runtime-reproduced | Resolved (M5) |
 | [DEF-13](#def-13) | SEC-05 | Security / Dependencies | Unpinned third-party script without integrity | Medium | P2 | Runtime-reproduced | Resolved (M5) |
 | [DEF-14](#def-14) | SEC-06 | Security / Deployment | Missing Content-Security-Policy and HSTS | Medium | P2 | Code-confirmed | Resolved (M5) |
-| [DEF-15](#def-15) | — | Accessibility | Form labels not associated with inputs | Medium | P2 | Runtime-reproduced | Open |
+| [DEF-15](#def-15) | — | Accessibility | Form labels not associated with inputs | Medium | P2 | Runtime-reproduced | Resolved (M7) |
 | [DEF-16](#def-16) | — | Requests | Double submission creates duplicate requests | Medium | P2 | Runtime-reproduced | Resolved (M4) |
-| [DEF-17](#def-17) | — | Accessibility | Menu and icon buttons lack state and clear labels | Low | P3 | Runtime-reproduced | Open |
+| [DEF-17](#def-17) | — | Accessibility | Menu and icon buttons lack state and clear labels | Low | P3 | Runtime-reproduced | Resolved (M7) |
 | [DEF-18](#def-18) | — | Profiles / Business rule | Donor can change blood group after admin review | Low | P3 | Suspected (needs business decision) | Deferred |
 | [DEF-19](#def-19) | SEC-04 | Deployment | Repository internals published with the website | Low | P2 | Runtime-reproduced | Resolved (M1, 65b15f8) |
 | [DEF-20](#def-20) | — | Contact form | Contact form throws after a successful submission | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-21](#def-21) | — | Layout / Navigation | Sidebar 'Sign out' unreachable on short screens | Medium | P2 | Runtime-reproduced | Resolved (M4) |
-| [DEF-22](#def-22) | — | Navigation / Mobile | 'Log in' hidden on mobile | Medium | P2 | Runtime-reproduced | Open |
-| [DEF-23](#def-23) | — | Layout | Public site header shown inside the signed-in workspace | Medium | P2 | Runtime-reproduced | Open |
-| [DEF-24](#def-24) | — | Accessibility | Keyboard focus indicator nearly invisible on form fields | Medium | P2 | Runtime-reproduced | Open |
+| [DEF-22](#def-22) | — | Navigation / Mobile | 'Log in' hidden on mobile | Medium | P2 | Runtime-reproduced | Resolved (M7) |
+| [DEF-23](#def-23) | — | Layout | Public site header shown inside the signed-in workspace | Medium | P2 | Runtime-reproduced | Resolved (M7) |
+| [DEF-24](#def-24) | — | Accessibility | Keyboard focus indicator nearly invisible on form fields | Medium | P2 | Runtime-reproduced | Resolved (M7) |
 | [DEF-25](#def-25) | — | Accessibility | Text contrast below WCAG AA | Medium | P2 | Runtime-reproduced | Resolved (M7) |
 
 ## Details
@@ -372,7 +371,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Associate labels with inputs (for/id). |
 | Regression Test | tests/e2e/test_accessibility_ui.py::test_def15_public_and_auth_forms_have_accessible_names |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M7) |
 
 ### DEF-16
 
@@ -414,7 +413,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Add aria-expanded/aria-controls, accessible labels and a text unread count. |
 | Regression Test | tests/e2e/test_accessibility_ui.py::test_def17_menu_and_notification_controls_are_accessible |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M7) |
 
 ### DEF-18
 
@@ -517,9 +516,9 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Priority | P2 |
 | Evidence | UI audit (tools/qa/ui_audit.py) could not click the header login at 360-390 px; test_def22 failed |
 | Verification Status | Runtime-reproduced |
-| Proposed Correction | See resolution commit |
+| Proposed Correction | Keep a compact 'Log in' button visible at all widths. |
 | Regression Test | tests/e2e/test_accessibility_ui.py::test_def22_login_available_on_mobile |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M7) |
 
 ### DEF-23
 
@@ -538,9 +537,9 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Priority | P2 |
 | Evidence | UI audit screenshots (before); test_def23 failed |
 | Verification Status | Runtime-reproduced |
-| Proposed Correction | See resolution commit |
+| Proposed Correction | setView() hides the public header outside the public view. |
 | Regression Test | tests/e2e/test_accessibility_ui.py::test_def23_public_header_hidden_when_signed_in |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M7) |
 
 ### DEF-24
 
@@ -559,9 +558,9 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Priority | P2 |
 | Evidence | UI audit focus-style probe; test_def24 failed |
 | Verification Status | Runtime-reproduced |
-| Proposed Correction | See resolution commit |
+| Proposed Correction | Global :focus-visible outline (3 px, #1d4ed8) for all controls. |
 | Regression Test | tests/e2e/test_accessibility_ui.py::test_def24_keyboard_focus_is_visible |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M7) |
 
 ### DEF-25
 
@@ -580,6 +579,6 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Priority | P2 |
 | Evidence | Rendered-contrast check (CONTRAST_JS) per text element; test_def25 failed at 390/1440 px |
 | Verification Status | Runtime-reproduced |
-| Proposed Correction | See resolution commit |
+| Proposed Correction | Accessible --muted token and darker text colours; restructured chart labels |
 | Regression Test | tests/e2e/test_accessibility_ui.py::test_def25_public_text_contrast_meets_wcag_aa |
 | Resolution Status | Resolved (M7) |

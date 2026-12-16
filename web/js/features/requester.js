@@ -14,10 +14,10 @@ export function renderFind() {
     'Search reviewed donor profiles by blood group and location.'
   ) + `
     <div class="toolbar">
-      <select id="filter-group" class="search-input">${groupOptions()}</select>
-      <input id="filter-city" class="search-input" placeholder="City">
-      <input id="filter-area" class="search-input" placeholder="Area">
-      <select id="filter-availability" class="search-input">
+      <select id="filter-group" class="search-input" aria-label="Blood group">${groupOptions()}</select>
+      <input id="filter-city" class="search-input" placeholder="City" aria-label="City">
+      <input id="filter-area" class="search-input" placeholder="Area" aria-label="Area">
+      <select id="filter-availability" class="search-input" aria-label="Availability">
         <option value="available">Available only</option>
         <option value="all">All donors</option>
       </select>

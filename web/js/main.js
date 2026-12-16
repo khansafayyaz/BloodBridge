@@ -1,6 +1,6 @@
 /* BloodBridge: Application entry point: start-up sequence. */
 import { supabase } from './core/supabase.js';
-import { $, fail, isConfigured, toast } from './core/ui.js';
+import { observeLabels, $, fail, isConfigured, toast } from './core/ui.js';
 import { showAuth, showPublic } from './core/views.js';
 import { loadPublicData } from './core/data.js';
 import { bindGlobal } from './core/events.js';
@@ -20,6 +20,7 @@ function markAppState(state) {
 
 async function init() {
   markAppState('starting');
+  observeLabels();
   bindGlobal();
 
   if (!isConfigured()) {

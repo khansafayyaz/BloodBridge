@@ -30,3 +30,25 @@ dialog{border:0;border-radius:16px;padding:0;width:min(550px,calc(100% - 28px));
 .step-icon.gold{color:#7d4f0f}
 .stats-band .stat-label,.stats-band .stats-note,.stats-band .stats-note span{color:#c9d2dc}
 .hero-card small{color:var(--muted)}
+
+/* ---- Interaction and accessibility refinements (Milestone 7) ---- */
+/* DEF-24: clearly visible keyboard focus on every control. */
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #1d4ed8;outline-offset:1px;border-color:#1d4ed8}
+.btn:focus-visible,.mini-btn:focus-visible{outline-offset:3px}
+/* Toasts are informative only and must never intercept clicks on controls underneath. */
+#toast-region{pointer-events:none;top:auto;bottom:18px;right:18px}
+.toast{pointer-events:none}
+.toast.error{background:#8f1428}
+.toast.success{background:#1d6650}
+/* DEF-17: notification badge shows the unread count as text. */
+.notification-btn{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--navy)}
+.notification-btn:hover{background:var(--paper)}
+.notification-btn i{width:auto;min-width:17px;height:17px;padding:0 4px;border-radius:9px;font:700 10px/17px 'DM Sans',sans-serif;color:#fff;font-style:normal;display:none;place-items:center;right:2px;top:2px}
+/* Busy state for controls disabled by runAction() while a request is in flight. */
+[aria-busy=true]{cursor:progress;opacity:.7}
+/* DEF-22: keep a compact Log in button on small screens. */
+@media(max-width:760px){.header-actions .btn-quiet{display:inline-flex}.header-actions .btn span{display:none}}
+@media(max-width:400px){.brand small{display:none}.header-actions .btn{padding:9px 9px;font-size:10px}}
+/* Card footer helper text uses body size, not heading size, on narrow screens. */
+.card-bottom .panel-desc{font-size:12px;margin:0}
