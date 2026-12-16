@@ -18,13 +18,13 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 13 |
-| Resolved | 4 |
+| Open | 12 |
+| Resolved | 5 |
 
 | Verification status | Count |
 |---|---|
-| Code-confirmed | 12 |
-| Runtime-reproduced | 5 |
+| Code-confirmed | 11 |
+| Runtime-reproduced | 6 |
 | Suspected | 2 |
 
 ## Register
@@ -35,7 +35,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-02](#def-02) | — | Layout | Contact section visible outside the public view | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-03](#def-03) | — | Static assets | Missing favicon | Low | P4 | Runtime-reproduced | Resolved (M4) |
 | [DEF-04](#def-04) | — | Test infrastructure | Automated tests not isolated or CI-ready | Medium | P1 | Code-confirmed | In progress |
-| [DEF-05](#def-05) | S-01 | Database | schema.sql cannot be re-run | Medium | P2 | Code-confirmed | Open |
+| [DEF-05](#def-05) | S-01 | Database | schema.sql cannot be re-run | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-06](#def-06) | S-02 | Requests / Database | Request status transitions not enforced | Medium | P1 | Code-confirmed | Open |
 | [DEF-07](#def-07) | S-03 | Auth / Profiles | Fallback profile insert violates blood-group check | Low | P3 | Code-confirmed | Open |
 | [DEF-08](#def-08) | S-04 | Reliability | Unhandled asynchronous errors | Medium | P2 | Code-confirmed | Open |
@@ -152,11 +152,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Second run fails at the first create type. |
 | Severity | Medium |
 | Priority | P2 |
-| Evidence | Static analysis (PostgreSQL has no CREATE TYPE IF NOT EXISTS) |
-| Verification Status | Code-confirmed |
+| Evidence | M3 test: second run failed with DuplicateObject type member_role already exists; two policies were also created without a preceding drop |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Guard type creation with DO blocks; introduce versioned migrations. |
 | Regression Test | tests/db/test_schema.py::test_schema_is_idempotent |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-06
 

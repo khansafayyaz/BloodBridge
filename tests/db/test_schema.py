@@ -32,7 +32,6 @@ def test_security_definer_functions_pin_search_path(db):
 
 
 @pytest.mark.regression
-@pytest.mark.xfail(strict=True, reason="DEF-05 open: create type is not guarded")
 def test_def05_schema_is_idempotent(db, test_db):
     """DEF-05: applying the database setup a second time must not fail (re-runnable setup)."""
     db.execute(test_db.schema_sql(db))

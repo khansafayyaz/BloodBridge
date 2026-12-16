@@ -1,9 +1,18 @@
 -- Blood Bridge schema for Supabase (PostgreSQL)
 create extension if not exists pgcrypto;
 
-create type public.member_role as enum ('donor','requester','admin');
-create type public.request_status as enum ('pending','contacted','fulfilled','cancelled');
-create type public.response_status as enum ('interested','withdrawn');
+-- Types are guarded so the script can be re-run safely (DEF-05).
+do $$ begin
+  if not exists (select 1 from pg_type where typname = 'member_role' and typnamespace = 'public'::regnamespace) then
+    create type public.member_role as enum ('donor','requester','admin');
+  end if;
+  if not exists (select 1 from pg_type where typname = 'request_status' and typnamespace = 'public'::regnamespace) then
+    create type public.request_status as enum ('pending','contacted','fulfilled','cancelled');
+  end if;
+  if not exists (select 1 from pg_type where typname = 'response_status' and typnamespace = 'public'::regnamespace) then
+    create type public.response_status as enum ('interested','withdrawn');
+  end if;
+end $$;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -242,6 +251,7 @@ grant execute on function public.public_stats() to anon, authenticated;
 
 -- Replace broad donor-profile reads with a minimal directory RPC so phone/email are not exposed in search results.
 drop policy if exists "profile read own or verified donor or admin" on public.profiles;
+drop policy if exists "profile read own or admin" on public.profiles;
 create policy "profile read own or admin" on public.profiles for select to authenticated
 using (id = auth.uid() or public.is_admin());
 
@@ -346,6 +356,7 @@ with check (
 
 -- Final request privacy model: members only read their own full request rows; donors use a safe RPC.
 drop policy if exists "requests visible to relevant members" on public.blood_requests;
+drop policy if exists "requester or admin reads full requests" on public.blood_requests;
 create policy "requester or admin reads full requests" on public.blood_requests for select to authenticated
 using (requester_id=auth.uid() or public.is_admin());
 
