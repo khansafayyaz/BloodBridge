@@ -129,6 +129,8 @@ class TestDatabase:
             targets = [t for t in tables if t not in keep]
             if targets:
                 conn.execute("truncate " + ", ".join(targets) + " cascade")
+            if "public.app_settings" in tables:
+                conn.execute("update public.app_settings set value = '56' where key = 'donation_interval_days'")
 
 
 def create_user(conn, email, password="Test@12345", role="requester", *, full_name=None, verified=None,

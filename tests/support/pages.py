@@ -18,6 +18,13 @@ def app_state(driver):
     return driver.execute_script("return document.documentElement.dataset.appState || null")
 
 
+def click(driver, element):
+    """Real user click after centring the element, so sticky headers or toasts at the viewport edge do not cover it."""
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'})", element)
+    wait(driver).until(lambda d: element.is_displayed() and element.is_enabled())
+    element.click()
+
+
 def holds_for(predicate, seconds, interval=0.1):
     """Return True if predicate() stays truthy for the whole bounded window (a stability check, not a fixed sleep)."""
     end = time.monotonic() + seconds
@@ -63,12 +70,12 @@ class HomePage(BasePage):
         return self
 
     def open_login(self):
-        self.clickable(By.CSS_SELECTOR, '.header-actions [data-open="login"]').click()
+        click(self.driver, self.clickable(By.CSS_SELECTOR, '.header-actions [data-open="login"]'))
         return AuthPage(self.driver)
 
     def open_signup(self, role=None):
         selector = f'[data-open="signup"][data-role="{role}"]' if role else '.header-actions [data-open="signup"]'
-        self.clickable(By.CSS_SELECTOR, selector).click()
+        click(self.driver, self.clickable(By.CSS_SELECTOR, selector))
         return AuthPage(self.driver)
 
     def stat(self, name):
@@ -86,7 +93,7 @@ class AuthPage(BasePage):
         form = self.login_form()
         form.find_element(By.NAME, "email").send_keys(email)
         form.find_element(By.NAME, "password").send_keys(password)
-        form.find_element(By.CSS_SELECTOR, "button[type=submit], button.auth-submit").click()
+        click(self.driver, form.find_element(By.CSS_SELECTOR, "button[type=submit], button.auth-submit"))
         return AppPage(self.driver)
 
     def error_text(self):
@@ -111,14 +118,14 @@ class AuthPage(BasePage):
                 Select(element).select_by_value(value)
             elif element.get_attribute("type") == "checkbox":
                 if bool(value) != element.is_selected():
-                    element.click()
+                    click(self.driver, element)
             else:
                 element.clear()
                 element.send_keys(str(value))
         return form
 
     def submit_signup(self):
-        self.find(By.CSS_SELECTOR, "#signup-form button.auth-submit").click()
+        click(self.driver, self.find(By.CSS_SELECTOR, "#signup-form button.auth-submit"))
 
 
 class AppPage(BasePage):
@@ -133,12 +140,12 @@ class AppPage(BasePage):
         return [b.text.strip() for b in self.driver.find_elements(By.CSS_SELECTOR, "#side-nav button")]
 
     def go(self, page):
-        self.clickable(By.CSS_SELECTOR, f'#side-nav [data-page="{page}"]').click()
+        click(self.driver, self.clickable(By.CSS_SELECTOR, f'#side-nav [data-page="{page}"]'))
         return self
 
     def content(self):
         return self.find(By.ID, "app-content")
 
     def logout(self):
-        self.clickable(By.ID, "logout").click()
+        click(self.driver, self.clickable(By.ID, "logout"))
         return HomePage(self.driver)

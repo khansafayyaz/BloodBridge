@@ -22,6 +22,7 @@ import secrets
 import threading
 import time
 import uuid
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlparse
 
@@ -51,6 +52,16 @@ def _json_default(value):
 
 def dumps(value):
     return json.dumps(value, default=_json_default)
+
+
+class _QuietServer(ThreadingHTTPServer):
+    """Ignore clients that disconnect abruptly (browsers closing at the end of a test)."""
+
+    def handle_error(self, request, client_address):
+        import sys
+        if isinstance(sys.exc_info()[1], (ConnectionError, socket.timeout)):
+            return
+        super().handle_error(request, client_address)
 
 
 class ApiError(Exception):
@@ -133,7 +144,7 @@ class Gateway:
         class Handler(_Handler):
             gw = gateway
 
-        self.httpd = ThreadingHTTPServer((host, port), Handler)
+        self.httpd = _QuietServer((host, port), Handler)
         self.httpd.daemon_threads = True
         self.url = f"http://{host}:{self.httpd.server_address[1]}"
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -320,11 +331,16 @@ class _Handler(BaseHTTPRequestHandler):
                         raise self._auth_error(422, "weak_password", "Password should be at least 6 characters.")
                     if self._fetch_user(conn, "email", email):
                         raise self._auth_error(422, "user_already_exists", "User already registered")
-                    row = conn.execute(
-                        "insert into auth.users (email, encrypted_password, email_confirmed_at, raw_user_meta_data,"
-                        " last_sign_in_at) values (%s, %s, now(), %s::jsonb, now()) returning *",
-                        (email, hash_password(password), json.dumps(body.get("data") or {})),
-                    ).fetchone()
+                    try:
+                        with conn.transaction():
+                            row = conn.execute(
+                                "insert into auth.users (email, encrypted_password, email_confirmed_at,"
+                                " raw_user_meta_data, last_sign_in_at) values (%s, %s, now(), %s::jsonb, now()) returning *",
+                                (email, hash_password(password), json.dumps(body.get("data") or {})),
+                            ).fetchone()
+                    except psycopg.Error:
+                        # Supabase Auth reports trigger/constraint failures during signup this way.
+                        raise self._auth_error(500, "unexpected_failure", "Database error saving new user")
                     return 200, self.gw.session_json(row), {}
                 if route == "token" and method == "POST":
                     grant = params.get("grant_type")
@@ -432,6 +448,19 @@ class _Handler(BaseHTTPRequestHandler):
             parts.append(sql.Identifier(bits[0]) + direction)
         return sql.SQL(" order by ") + sql.SQL(", ").join(parts)
 
+    def _json_columns(self, conn, table):
+        rows = conn.execute("select column_name from information_schema.columns where table_schema = 'public' "
+                            "and table_name = %s and data_type in ('json', 'jsonb')", (table,)).fetchall()
+        return {r["column_name"] for r in rows}
+
+    @staticmethod
+    def _value_sql(column, json_columns):
+        return sql.SQL("%s::jsonb") if column in json_columns else sql.Placeholder()
+
+    @staticmethod
+    def _value(column, value, json_columns):
+        return json.dumps(value) if column in json_columns else value
+
     def _shape(self, rows, accept):
         if "vnd.pgrst.object" in (accept or ""):
             if len(rows) != 1:
@@ -467,11 +496,13 @@ class _Handler(BaseHTTPRequestHandler):
                     columns = sorted({k for r in records for k in r})
                     if not all(IDENT.match(c) for c in columns):
                         raise ApiError(400, {"code": "PGRST204", "message": "bad column", "details": None, "hint": None})
+                    json_cols = self._json_columns(conn, table)
                     rows_sql = sql.SQL(", ").join(
-                        sql.SQL("(") + sql.SQL(", ").join(sql.SQL("DEFAULT") if c not in r else sql.Placeholder()
+                        sql.SQL("(") + sql.SQL(", ").join(sql.SQL("DEFAULT") if c not in r
+                                                          else self._value_sql(c, json_cols)
                                                           for c in columns) + sql.SQL(")")
                         for r in records)
-                    args = [r[c] for r in records for c in columns if c in r]
+                    args = [self._value(c, r[c], json_cols) for r in records for c in columns if c in r]
                     query = sql.SQL("insert into {} ({}) values ").format(
                         target, sql.SQL(", ").join(sql.Identifier(c) for c in columns)) + rows_sql
                     if returning:
@@ -485,9 +516,11 @@ class _Handler(BaseHTTPRequestHandler):
                         raise ApiError(400, {"code": "PGRST102", "message": "Empty body", "details": None, "hint": None})
                     if not all(IDENT.match(c) for c in body):
                         raise ApiError(400, {"code": "PGRST204", "message": "bad column", "details": None, "hint": None})
-                    sets = sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(c)) for c in body)
+                    json_cols = self._json_columns(conn, table)
+                    sets = sql.SQL(", ").join(sql.SQL("{} = ").format(sql.Identifier(c)) + self._value_sql(c, json_cols)
+                                              for c in body)
                     query = sql.SQL("update {} set ").format(target) + sets + where
-                    args = list(body.values()) + values
+                    args = [self._value(c, v, json_cols) for c, v in body.items()] + values
                     if returning:
                         rows = conn.execute(query + sql.SQL(" returning ") + self._select_list(params), args).fetchall()
                         return 200, self._shape(rows, accept), {}

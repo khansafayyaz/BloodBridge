@@ -7,6 +7,7 @@ Optional response headers (e.g. the deployment Content-Security-Policy) can be a
 import functools
 import json
 import threading
+import socket
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from .safety import WEB_DIR, assert_safe_backend_url
@@ -21,6 +22,16 @@ def config_script(backend_url, anon_key):
         f"window.BLOOD_BRIDGE_SUPABASE_URL = {json.dumps(backend_url)};\n"
         f"window.BLOOD_BRIDGE_SUPABASE_ANON_KEY = {json.dumps(anon_key)};\n"
     ).encode()
+
+
+class _QuietServer(ThreadingHTTPServer):
+    """Ignore clients that disconnect abruptly (browsers closing at the end of a test)."""
+
+    def handle_error(self, request, client_address):
+        import sys
+        if isinstance(sys.exc_info()[1], (ConnectionError, socket.timeout)):
+            return
+        super().handle_error(request, client_address)
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -53,7 +64,7 @@ class WebServer:
             "config_body": config_script(backend_url, anon_key),
             "extra_headers": dict(extra_headers or {}),
         })
-        self.httpd = ThreadingHTTPServer((host, port), functools.partial(handler, directory=str(directory)))
+        self.httpd = _QuietServer((host, port), functools.partial(handler, directory=str(directory)))
         self.httpd.daemon_threads = True
         self.url = f"http://{host}:{self.httpd.server_address[1]}/"
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
