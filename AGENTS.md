@@ -34,7 +34,9 @@ code quality, Python automated testing, security, UI/UX refinement and continuou
 
 ## Key paths
 
-- Application root: `Blood_Bridge/` (static HTML/CSS/vanilla JS + Supabase).
-- Database schema: `Blood_Bridge/supabase/schema.sql`.
-- Existing Selenium tests: `Blood_Bridge/selenium_tests/`.
-- QA documentation: `docs/qa/`.
+- Deployable frontend (only published folder): `web/` (`index.html`, `css/`, `js/app.js`, `js/config.js`).
+- Database schema and seeder: `supabase/schema.sql`, `supabase/seed/seed-demo.mjs`.
+- Selenium tests: `tests/e2e/`; Python deps in `requirements-dev.txt`; config in `pytest.ini`.
+- Run tests safely: serve `web/` on `http://127.0.0.1:5500/`, then `python -m pytest --headless`.
+  `live_backend` tests stay skipped unless `BLOODBRIDGE_ALLOW_LIVE_BACKEND=1` with an isolated test project.
+- Documentation: `docs/qa/`, `docs/academic/`, `docs/project-management/`.
