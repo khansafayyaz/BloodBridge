@@ -18,13 +18,13 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 12 |
-| Resolved | 5 |
+| Open | 9 |
+| Resolved | 8 |
 
 | Verification status | Count |
 |---|---|
-| Code-confirmed | 11 |
-| Runtime-reproduced | 6 |
+| Code-confirmed | 8 |
+| Runtime-reproduced | 9 |
 | Suspected | 2 |
 
 ## Register
@@ -36,12 +36,12 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-03](#def-03) | — | Static assets | Missing favicon | Low | P4 | Runtime-reproduced | Resolved (M4) |
 | [DEF-04](#def-04) | — | Test infrastructure | Automated tests not isolated or CI-ready | Medium | P1 | Code-confirmed | In progress |
 | [DEF-05](#def-05) | S-01 | Database | schema.sql cannot be re-run | Medium | P2 | Runtime-reproduced | Resolved (M4) |
-| [DEF-06](#def-06) | S-02 | Requests / Database | Request status transitions not enforced | Medium | P1 | Code-confirmed | Open |
+| [DEF-06](#def-06) | S-02 | Requests / Database | Request status transitions not enforced | Medium | P1 | Runtime-reproduced | Resolved (M4) |
 | [DEF-07](#def-07) | S-03 | Auth / Profiles | Fallback profile insert violates blood-group check | Low | P3 | Code-confirmed | Open |
 | [DEF-08](#def-08) | S-04 | Reliability | Unhandled asynchronous errors | Medium | P2 | Code-confirmed | Open |
-| [DEF-09](#def-09) | S-05 | Requests | Duplicate direct donor requests | Medium | P2 | Code-confirmed | Open |
+| [DEF-09](#def-09) | S-05 | Requests | Duplicate direct donor requests | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-10](#def-10) | S-06 | Navigation | Sidebar help link does not navigate | Low | P3 | Code-confirmed | Open |
-| [DEF-11](#def-11) | S-07 | Validation | Inconsistent donor age limits | Low | P3 | Code-confirmed | Open |
+| [DEF-11](#def-11) | S-07 | Validation | Inconsistent donor age limits | Low | P3 | Runtime-reproduced | Resolved (M4) |
 | [DEF-12](#def-12) | SEC-07 | Security / Admin export | CSV formula injection in request report | Medium | P2 | Code-confirmed | Open |
 | [DEF-13](#def-13) | SEC-05 | Security / Dependencies | Unpinned third-party script without integrity | Medium | P2 | Runtime-reproduced | Open |
 | [DEF-14](#def-14) | SEC-06 | Security / Deployment | Missing Content-Security-Policy and HSTS | Medium | P2 | Code-confirmed | Open |
@@ -173,11 +173,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Status changes back to contacted. |
 | Severity | Medium |
 | Priority | P1 |
-| Evidence | Static analysis of UI and policies |
-| Verification Status | Code-confirmed |
+| Evidence | M3 tests: 7 invalid transitions accepted (strict xfail); pass after migration 20261216100000 |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Database trigger enforcing pending->contacted->fulfilled/cancelled, terminal states final; UI shows only valid actions. |
 | Regression Test | tests/db/test_request_status_transitions.py |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-07
 
@@ -236,11 +236,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Two identical open requests are created. |
 | Severity | Medium |
 | Priority | P2 |
-| Evidence | Static analysis |
-| Verification Status | Code-confirmed |
+| Evidence | tests/db/test_integrity.py failed before migration (second open direct request accepted) |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Database guard against a second open direct request for the same requester/donor pair; disable button while sending. |
 | Regression Test | tests/db/test_integrity.py::test_duplicate_open_direct_request_rejected |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-10
 
@@ -278,11 +278,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | UI 18-65, DB 18-100. |
 | Severity | Low |
 | Priority | P3 |
-| Evidence | Static analysis |
-| Verification Status | Code-confirmed |
+| Evidence | BVA test: donor age 66 accepted by the database before migration |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Adopt the range already presented to users by the original UI (18-65) as the single donor registration rule, enforce it in the database for new or changed donor rows only (existing rows untouched), and record it as a platform rule pending instructor confirmation, not as clinical eligibility. |
 | Regression Test | tests/db/test_integrity.py::test_donor_age_boundaries |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-12
 
