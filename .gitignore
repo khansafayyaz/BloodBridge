@@ -62,3 +62,6 @@ desktop.ini
 # ---- Deployment tooling (local state) ----
 .netlify/
 .vercel/
+
+# ---- Local test databases and caches ----
+.cache/

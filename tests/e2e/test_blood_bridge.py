@@ -1,24 +1,28 @@
 
+"""Original Selenium suite (SQE report ST-01..ST-06 / test-case CSV TC01..TC06).
+
+Assertions are unchanged from the original tests. The application is served by the managed test web server against
+the isolated backend (see tests/conftest.py), instead of a manually started Live Server and the production project.
+"""
 import pytest
-import os
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-# URL of the locally served web/ directory, e.g.
-#   python -m http.server 5500 --bind 127.0.0.1 --directory web
-BASE_URL = os.environ.get("BLOODBRIDGE_BASE_URL", "http://127.0.0.1:5500/")
+pytestmark = [pytest.mark.e2e, pytest.mark.smoke]
 
 
-def test_homepage_opens(driver):
-    driver.get(BASE_URL)
+def test_homepage_opens(driver, base_url):
+    """TC01 / ST-01"""
+    driver.get(base_url)
 
     assert "Blood Bridge" in driver.title
 
 
-def test_login_button_opens_form(driver):
-    driver.get(BASE_URL)
+def test_login_button_opens_form(driver, base_url):
+    """TC02 / ST-02 (FR-01)"""
+    driver.get(base_url)
 
     driver.find_element(
         By.CSS_SELECTOR, '[data-open="login"]'
@@ -33,8 +37,9 @@ def test_login_button_opens_form(driver):
     assert form.is_displayed()
 
 
-def test_signup_button_opens_form(driver):
-    driver.get(BASE_URL)
+def test_signup_button_opens_form(driver, base_url):
+    """TC03 / ST-03"""
+    driver.get(base_url)
 
     driver.find_element(
         By.CSS_SELECTOR, '[data-open="signup"]'
@@ -45,8 +50,9 @@ def test_signup_button_opens_form(driver):
     ).is_displayed()
 
 
-def test_empty_login_validation(driver):
-    driver.get(BASE_URL)
+def test_empty_login_validation(driver, base_url):
+    """TC04 / ST-04 (FR-01)"""
+    driver.get(base_url)
 
     driver.find_element(
         By.CSS_SELECTOR, '[data-open="login"]'
@@ -59,8 +65,9 @@ def test_empty_login_validation(driver):
     assert email.get_attribute("required") is not None
 
 
-def test_forgot_password_form(driver):
-    driver.get(BASE_URL)
+def test_forgot_password_form(driver, base_url):
+    """TC05 / ST-05 (IMP-01)"""
+    driver.get(base_url)
 
     driver.find_element(
         By.CSS_SELECTOR, '[data-open="login"]'
@@ -74,9 +81,9 @@ def test_forgot_password_form(driver):
         By.ID, "forgot-form"
     ).is_displayed()
 
-@pytest.mark.live_backend
-def test_invalid_login(driver):
-    driver.get(BASE_URL)
+def test_invalid_login(driver, base_url):
+    """TC06 / ST-06 (FR-01, DEF-01)"""
+    driver.get(base_url)
 
     driver.find_element(By.CSS_SELECTOR, '[data-open="login"]').click()
 

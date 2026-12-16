@@ -17,7 +17,8 @@ def cell(text):
 
 
 def main():
-    rows = list(csv.DictReader(CSV_PATH.open(encoding="utf-8")))
+    with CSV_PATH.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
     sev = Counter(r["Severity"] for r in rows)
     status = Counter(r["Resolution Status"].split(" (")[0] for r in rows)
     verif = Counter(r["Verification Status"].split(" (")[0] for r in rows)
