@@ -190,11 +190,13 @@ export function renderAnalytics() {
       ${panel(
         'Donors by blood group',
         `
-          <div class="chart-bars">
+          <div class="chart-bars" role="img"
+            aria-label="Donors by blood group: ${counts.map(item => `${item.group} ${item.count}`).join(', ')}">
             ${counts.map(item => `
-              <div class="chart-bar"
-                style="height:${Math.max(5, item.count / max * 100)}%">
-                <span>${item.group}</span>
+              <div class="chart-col">
+                <span class="chart-value">${item.count}</span>
+                <div class="chart-bar" style="height:${Math.max(4, item.count / max * 100)}%"></div>
+                <span class="chart-label">${item.group}</span>
               </div>
             `).join('')}
           </div>

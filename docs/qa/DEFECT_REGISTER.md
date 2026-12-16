@@ -10,21 +10,21 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Critical | 0 |
 | High | 1 |
-| Medium | 13 |
+| Medium | 17 |
 | Low | 7 |
-| **Total** | **21** |
+| **Total** | **25** |
 
 | Resolution status | Count |
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 2 |
-| Resolved | 17 |
+| Open | 5 |
+| Resolved | 18 |
 
 | Verification status | Count |
 |---|---|
-| Code-confirmed | 4 |
-| Runtime-reproduced | 16 |
+| Code-confirmed | 2 |
+| Runtime-reproduced | 22 |
 | Suspected | 1 |
 
 ## Register
@@ -45,13 +45,17 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-12](#def-12) | SEC-07 | Security / Admin export | CSV formula injection in request report | Medium | P2 | Runtime-reproduced | Resolved (M5) |
 | [DEF-13](#def-13) | SEC-05 | Security / Dependencies | Unpinned third-party script without integrity | Medium | P2 | Runtime-reproduced | Resolved (M5) |
 | [DEF-14](#def-14) | SEC-06 | Security / Deployment | Missing Content-Security-Policy and HSTS | Medium | P2 | Code-confirmed | Resolved (M5) |
-| [DEF-15](#def-15) | — | Accessibility | Form labels not associated with inputs | Medium | P2 | Code-confirmed | Open |
+| [DEF-15](#def-15) | — | Accessibility | Form labels not associated with inputs | Medium | P2 | Runtime-reproduced | Open |
 | [DEF-16](#def-16) | — | Requests | Double submission creates duplicate requests | Medium | P2 | Runtime-reproduced | Resolved (M4) |
-| [DEF-17](#def-17) | — | Accessibility | Menu and icon buttons lack state and clear labels | Low | P3 | Code-confirmed | Open |
+| [DEF-17](#def-17) | — | Accessibility | Menu and icon buttons lack state and clear labels | Low | P3 | Runtime-reproduced | Open |
 | [DEF-18](#def-18) | — | Profiles / Business rule | Donor can change blood group after admin review | Low | P3 | Suspected (needs business decision) | Deferred |
 | [DEF-19](#def-19) | SEC-04 | Deployment | Repository internals published with the website | Low | P2 | Runtime-reproduced | Resolved (M1, 65b15f8) |
 | [DEF-20](#def-20) | — | Contact form | Contact form throws after a successful submission | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-21](#def-21) | — | Layout / Navigation | Sidebar 'Sign out' unreachable on short screens | Medium | P2 | Runtime-reproduced | Resolved (M4) |
+| [DEF-22](#def-22) | — | Navigation / Mobile | 'Log in' hidden on mobile | Medium | P2 | Runtime-reproduced | Open |
+| [DEF-23](#def-23) | — | Layout | Public site header shown inside the signed-in workspace | Medium | P2 | Runtime-reproduced | Open |
+| [DEF-24](#def-24) | — | Accessibility | Keyboard focus indicator nearly invisible on form fields | Medium | P2 | Runtime-reproduced | Open |
+| [DEF-25](#def-25) | — | Accessibility | Text contrast below WCAG AA | Medium | P2 | Runtime-reproduced | Resolved (M7) |
 
 ## Details
 
@@ -364,10 +368,10 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Inputs have no programmatic label (only placeholders on some). |
 | Severity | Medium |
 | Priority | P2 |
-| Evidence | Static analysis: 37 <label>, 0 with for= |
-| Verification Status | Code-confirmed |
+| Evidence | Static analysis: 37 <label>, 0 with for=; UI audit: 37 unlabelled controls across 9 screens |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Associate labels with inputs (for/id). |
-| Regression Test | tests/e2e/test_accessibility.py::test_form_inputs_have_accessible_names |
+| Regression Test | tests/e2e/test_accessibility_ui.py::test_def15_public_and_auth_forms_have_accessible_names |
 | Resolution Status | Open |
 
 ### DEF-16
@@ -406,10 +410,10 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | State not exposed. |
 | Severity | Low |
 | Priority | P3 |
-| Evidence | Static analysis (0 aria-expanded) |
-| Verification Status | Code-confirmed |
+| Evidence | Static analysis (0 aria-expanded); test_def17 failed (no aria-expanded, club glyph) |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Add aria-expanded/aria-controls, accessible labels and a text unread count. |
-| Regression Test | tests/e2e/test_accessibility.py::test_menu_buttons_expose_state |
+| Regression Test | tests/e2e/test_accessibility_ui.py::test_def17_menu_and_notification_controls_are_accessible |
 | Resolution Status | Open |
 
 ### DEF-18
@@ -495,3 +499,87 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Proposed Correction | Allow the sidebar to scroll (overflow-y: auto). |
 | Regression Test | tests/e2e/test_regression_frontend.py::test_def21_sign_out_reachable_on_short_screens |
 | Resolution Status | Resolved (M4) |
+
+### DEF-22
+
+**'Log in' hidden on mobile**
+
+| Field | Value |
+|---|---|
+| Legacy ID | — |
+| Module | Navigation / Mobile |
+| Description | A media query hides the header 'Log in' button at widths <= 760 px and the mobile menu only contains page anchors, so phone users can reach login only through the signup page link. |
+| Code Location | web/css/styles.css @media(max-width:760px) .header-actions .btn-quiet |
+| Reproduction Steps | Open the site at 390 px width and look for a way to log in. |
+| Expected Result | A visible 'Log in' control. |
+| Actual Result | No login control in the header or mobile menu. |
+| Severity | Medium |
+| Priority | P2 |
+| Evidence | UI audit (tools/qa/ui_audit.py) could not click the header login at 360-390 px; test_def22 failed |
+| Verification Status | Runtime-reproduced |
+| Proposed Correction | See resolution commit |
+| Regression Test | tests/e2e/test_accessibility_ui.py::test_def22_login_available_on_mobile |
+| Resolution Status | Open |
+
+### DEF-23
+
+**Public site header shown inside the signed-in workspace**
+
+| Field | Value |
+|---|---|
+| Legacy ID | — |
+| Module | Layout |
+| Description | The public .site-header (site navigation, 'Log in', 'Join as donor') is outside the view containers, so it stays visible on the authentication view and above the signed-in workspace: duplicate logos and menus, and a 'Log in' button for a signed-in user. |
+| Code Location | web/index.html .site-header; core/views.js setView() |
+| Reproduction Steps | Sign in as any role and look at the top of the page. |
+| Expected Result | Only the workspace chrome is shown when signed in. |
+| Actual Result | Public header with Log in / Join as donor remains above the dashboard (two hamburger menus on mobile). |
+| Severity | Medium |
+| Priority | P2 |
+| Evidence | UI audit screenshots (before); test_def23 failed |
+| Verification Status | Runtime-reproduced |
+| Proposed Correction | See resolution commit |
+| Regression Test | tests/e2e/test_accessibility_ui.py::test_def23_public_header_hidden_when_signed_in |
+| Resolution Status | Open |
+
+### DEF-24
+
+**Keyboard focus indicator nearly invisible on form fields**
+
+| Field | Value |
+|---|---|
+| Legacy ID | — |
+| Module | Accessibility |
+| Description | Inputs remove the outline and use a 3 px box-shadow at about 6 % opacity on focus, so keyboard users cannot see which field has focus (WCAG 2.4.7). |
+| Code Location | web/css/styles.css input:focus rules |
+| Reproduction Steps | Tab into any form field. |
+| Expected Result | A clearly visible focus indicator. |
+| Actual Result | Outline none; faint shadow only. |
+| Severity | Medium |
+| Priority | P2 |
+| Evidence | UI audit focus-style probe; test_def24 failed |
+| Verification Status | Runtime-reproduced |
+| Proposed Correction | See resolution commit |
+| Regression Test | tests/e2e/test_accessibility_ui.py::test_def24_keyboard_focus_is_visible |
+| Resolution Status | Open |
+
+### DEF-25
+
+**Text contrast below WCAG AA**
+
+| Field | Value |
+|---|---|
+| Legacy ID | — |
+| Module | Accessibility |
+| Description | About 40 grey text colours (labels, captions, table headers, helper text, the base --muted token #77818d) have contrast ratios of 2.4:1 to 4.3:1 on white; chart labels were 8 px. |
+| Code Location | web/css/styles.css colour declarations |
+| Reproduction Steps | Measure rendered text contrast on the public page and admin workspace. |
+| Expected Result | Normal text >= 4.5:1, large text >= 3:1. |
+| Actual Result | 42 failing text elements on the public page and about 80 in the admin workspace. |
+| Severity | Medium |
+| Priority | P2 |
+| Evidence | Rendered-contrast check (CONTRAST_JS) per text element; test_def25 failed at 390/1440 px |
+| Verification Status | Runtime-reproduced |
+| Proposed Correction | See resolution commit |
+| Regression Test | tests/e2e/test_accessibility_ui.py::test_def25_public_text_contrast_meets_wcag_aa |
+| Resolution Status | Resolved (M7) |
