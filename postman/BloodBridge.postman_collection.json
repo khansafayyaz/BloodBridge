@@ -1,0 +1,1097 @@
+{
+  "info": {
+    "_postman_id": "988d3f3f-8abc-5094-a531-e09539279d33",
+    "name": "BloodBridge API (TC07-TC13)",
+    "description": "API test cases TC07-TC13 from docs/qa/BloodBridge_Test_Cases.csv, plus negative, boundary and state-transition checks, against the Supabase Auth and PostgREST endpoints used by the BloodBridge web app.\n\nRun ONLY against an isolated environment with synthetic data (local test stack or a dedicated test project). Requests create users and blood requests. Do not run against the shared production project without the owner's approval. See postman/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "TC07 Signup",
+      "item": [
+        {
+          "name": "TC07 Signup with valid donor data",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/auth/v1/signup",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "signup"
+              ],
+              "query": []
+            },
+            "description": "Creates a synthetic donor. With e-mail confirmation enabled Supabase returns the user without a session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{signup_email}}\",\n  \"password\": \"{{test_password}}\",\n  \"data\": {\n    \"full_name\": \"Postman Donor\",\n    \"role\": \"donor\",\n    \"blood_group\": \"A+\",\n    \"city\": \"Lahore\",\n    \"age\": 30,\n    \"phone\": \"{{signup_phone}}\",\n    \"consent\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Unique synthetic identity per run so the request is repeatable.",
+                  "const id = Date.now().toString().slice(-7);",
+                  "pm.environment.set('signup_email', `postman.donor.${id}@example.test`);",
+                  "pm.environment.set('signup_phone', `+92 301 ${id}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC07: status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('TC07: user created with the submitted e-mail', () => {",
+                  "  const user = body.user || body;",
+                  "  pm.expect(user.email).to.eql(pm.environment.get('signup_email'));",
+                  "});",
+                  "pm.test('TC07: response does not echo the password', () => pm.expect(pm.response.text()).to.not.include(pm.environment.get('test_password')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC07 Signup rejects a weak password (negative)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/auth/v1/signup",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "signup"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"weak.{{$timestamp}}@example.test\",\n  \"password\": \"123\",\n  \"data\": {\n    \"role\": \"requester\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC07-N: weak password rejected with 4xx', () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC08 Login (valid)",
+      "item": [
+        {
+          "name": "TC08 Login with valid credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/auth/v1/token?grant_type=password",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "token"
+              ],
+              "query": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{requester_email}}\",\n  \"password\": \"{{requester_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC08: status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('TC08: access token returned', () => pm.expect(body.access_token).to.be.a('string').and.not.empty);",
+                  "pm.test('TC08: token belongs to the requester', () => pm.expect(body.user.email).to.eql(pm.environment.get('requester_email')));",
+                  "pm.environment.set('access_token', body.access_token);",
+                  "pm.environment.set('user_id', body.user.id);",
+                  "const date = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);",
+                  "pm.environment.set('needed_by', date);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC09 Login (invalid)",
+      "item": [
+        {
+          "name": "TC09 Login with wrong password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/auth/v1/token?grant_type=password",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "token"
+              ],
+              "query": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{requester_email}}\",\n  \"password\": \"WrongPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC09: status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('TC09: generic error message', () => {",
+                  "  const message = body.msg || body.error_description || body.message || '';",
+                  "  pm.expect(message.toLowerCase()).to.include('invalid');",
+                  "});",
+                  "pm.test('TC09: no token issued', () => pm.expect(body.access_token).to.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC09 Login with unknown e-mail returns the same generic error",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/auth/v1/token?grant_type=password",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "token"
+              ],
+              "query": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody.{{$timestamp}}@example.test\",\n  \"password\": \"WrongPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC09: status is 400 (no account enumeration)', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC10 Create blood request",
+      "item": [
+        {
+          "name": "TC10 Create a valid blood request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Prefer",
+                "value": "return=representation"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requester_id\": \"{{user_id}}\",\n  \"blood_group\": \"O+\",\n  \"units\": 2,\n  \"city\": \"Lahore\",\n  \"area\": \"Gulberg\",\n  \"hospital\": \"Synthetic General Hospital\",\n  \"needed_by\": \"{{needed_by}}\",\n  \"urgency\": \"Urgent\",\n  \"contact\": \"+92 300 1234567\",\n  \"note\": \"Synthetic Postman test record\",\n  \"public_visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC10: status is 201', () => pm.response.to.have.status(201));",
+                  "const row = pm.response.json()[0];",
+                  "pm.test('TC10: saved with status pending', () => pm.expect(row.status).to.eql('pending'));",
+                  "pm.test('TC10: owned by the caller', () => pm.expect(row.requester_id).to.eql(pm.environment.get('user_id')));",
+                  "pm.environment.set('request_id', row.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC10 BVA: 11 units rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requester_id\": \"{{user_id}}\",\n  \"blood_group\": \"O+\",\n  \"units\": 11,\n  \"city\": \"Lahore\",\n  \"area\": \"Gulberg\",\n  \"hospital\": \"Synthetic General Hospital\",\n  \"needed_by\": \"{{needed_by}}\",\n  \"urgency\": \"Urgent\",\n  \"contact\": \"+92 300 1234567\",\n  \"note\": \"Synthetic Postman test record\",\n  \"public_visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC10-BVA: 11 units rejected (check constraint)', () => {",
+                  "  pm.expect(pm.response.code).to.be.within(400, 409);",
+                  "  pm.expect(pm.response.json().code).to.eql('23514');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC10 BVA: 0 units rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requester_id\": \"{{user_id}}\",\n  \"blood_group\": \"O+\",\n  \"units\": 0,\n  \"city\": \"Lahore\",\n  \"area\": \"Gulberg\",\n  \"hospital\": \"Synthetic General Hospital\",\n  \"needed_by\": \"{{needed_by}}\",\n  \"urgency\": \"Urgent\",\n  \"contact\": \"+92 300 1234567\",\n  \"note\": \"Synthetic Postman test record\",\n  \"public_visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC10-BVA: 0 units rejected', () => pm.expect(pm.response.json().code).to.eql('23514'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC10 EP: invalid blood group rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requester_id\": \"{{user_id}}\",\n  \"blood_group\": \"C+\",\n  \"units\": 2,\n  \"city\": \"Lahore\",\n  \"area\": \"Gulberg\",\n  \"hospital\": \"Synthetic General Hospital\",\n  \"needed_by\": \"{{needed_by}}\",\n  \"urgency\": \"Urgent\",\n  \"contact\": \"+92 300 1234567\",\n  \"note\": \"Synthetic Postman test record\",\n  \"public_visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC10-EP: blood group outside the ABO/Rh set rejected', () => pm.expect(pm.response.json().code).to.eql('23514'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC10 Negative: request on behalf of another user rejected",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requester_id\": \"00000000-0000-0000-0000-000000000001\",\n  \"blood_group\": \"O+\",\n  \"units\": 2,\n  \"city\": \"Lahore\",\n  \"area\": \"Gulberg\",\n  \"hospital\": \"Synthetic General Hospital\",\n  \"needed_by\": \"{{needed_by}}\",\n  \"urgency\": \"Urgent\",\n  \"contact\": \"+92 300 1234567\",\n  \"note\": \"Synthetic Postman test record\",\n  \"public_visible\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC10-N: RLS rejects another owner', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC11 Get blood requests",
+      "item": [
+        {
+          "name": "TC11 List own blood requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests?select=*&order=created_at.desc",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": [
+                {
+                  "key": "select",
+                  "value": "*"
+                },
+                {
+                  "key": "order",
+                  "value": "created_at.desc"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC11: status is 200', () => pm.response.to.have.status(200));",
+                  "const rows = pm.response.json();",
+                  "pm.test('TC11: list returned', () => pm.expect(rows).to.be.an('array').that.is.not.empty);",
+                  "pm.test('TC11: only the caller\\'s requests are visible (RLS)', () => {",
+                  "  rows.forEach(row => pm.expect(row.requester_id).to.eql(pm.environment.get('user_id')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC12 Donor search",
+      "item": [
+        {
+          "name": "TC12 Search reviewed donors",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/rpc/get_donor_directory",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_donor_directory"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC12: status is 200', () => pm.response.to.have.status(200));",
+                  "const rows = pm.response.json();",
+                  "pm.test('TC12: array of donors', () => pm.expect(rows).to.be.an('array'));",
+                  "pm.test('TC12: no contact details exposed', () => rows.forEach(row => {",
+                  "  pm.expect(row).to.not.have.property('phone');",
+                  "  pm.expect(row).to.not.have.property('email');",
+                  "}));",
+                  "pm.test('TC12: only reviewed donors listed', () => rows.forEach(row => pm.expect(row.verified).to.eql(true)));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TC13 Unauthorised access",
+      "item": [
+        {
+          "name": "TC13 Profiles without a user token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/profiles?select=*",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "key": "select",
+                  "value": "*"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC13: protected table denied or empty for anonymous callers', () => {",
+                  "  if (pm.response.code === 200) pm.expect(pm.response.json()).to.eql([]);",
+                  "  else pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC13 Blood requests without a user token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests?select=*",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": [
+                {
+                  "key": "select",
+                  "value": "*"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC13: blood requests denied or empty for anonymous callers', () => {",
+                  "  if (pm.response.code === 200) pm.expect(pm.response.json()).to.eql([]);",
+                  "  else pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC13 Donor directory without a user token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/rpc/get_donor_directory",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_donor_directory"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('TC13: directory RPC requires authentication', () => pm.expect(pm.response.code).to.be.at.least(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC13 Public statistics are available anonymously (aggregate only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anon_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/rpc/public_stats",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "public_stats"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Public stats: 200 with counts only', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(Object.keys(pm.response.json()[0]).sort()).to.eql(['donor_count', 'fulfilled_count', 'request_count']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "State transitions and cleanup (requires migrations)",
+      "item": [
+        {
+          "name": "FR-10 Close the test request (pending -> cancelled)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Prefer",
+                "value": "return=representation"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests?id=eq.{{request_id}}",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "eq.{{request_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('FR-10: valid transition accepted', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()[0].status).to.eql('cancelled');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FR-10 Re-open a cancelled request is rejected",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{anon_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{supabase_url}}/rest/v1/blood_requests?id=eq.{{request_id}}",
+              "host": [
+                "{{supabase_url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "blood_requests"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "eq.{{request_id}}"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"pending\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('FR-10: terminal state cannot change (migration 20261216100000)', () => {",
+                  "  pm.expect(pm.response.code).to.eql(400);",
+                  "  pm.expect(pm.response.json().code).to.eql('P0001');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
