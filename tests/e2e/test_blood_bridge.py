@@ -5,10 +5,9 @@ Assertions are unchanged from the original tests. The application is served by t
 the isolated backend (see tests/conftest.py), instead of a manually started Live Server and the production project.
 """
 import pytest
-
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
 pytestmark = [pytest.mark.e2e, pytest.mark.smoke]
 
@@ -106,4 +105,3 @@ def test_invalid_login(driver, base_url):
     )
 
     assert error.text.strip() != ""
-   

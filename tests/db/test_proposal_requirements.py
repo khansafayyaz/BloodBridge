@@ -6,10 +6,15 @@ import pytest
 pytestmark = [pytest.mark.db]
 
 
+def db_today(db):
+    """The database's current_date (the interval rule is evaluated in the database's time zone)."""
+    return db.execute("select current_date as d").fetchone()["d"]
+
+
 def add_donation(db, actor, donor, days_ago):
     actor.superuser()
-    db.execute("insert into public.donation_history (donor_id, donation_date, facility) values (%s, %s, 'Synthetic')",
-               (donor, dt.date.today() - dt.timedelta(days=days_ago)))
+    db.execute("insert into public.donation_history (donor_id, donation_date, facility) "
+               "values (%s, current_date - %s::int, 'Synthetic')", (donor, days_ago))
 
 
 def directory_ids(db, actor, requester):
@@ -86,7 +91,7 @@ def test_fr07_donor_can_read_own_interval_status(db, actor, make_user):
     actor.user(d)
     status = db.execute("select * from public.my_donation_status()").fetchone()
     assert status["interval_days"] == 56 and status["within_interval"] is True
-    assert status["next_eligible_date"] == dt.date.today() + dt.timedelta(days=36)
+    assert status["next_eligible_date"] == db_today(db) + dt.timedelta(days=36)
 
 
 def test_fr07_last_donation_dates_not_exposed_to_other_members(db, actor, make_user, expect_error):

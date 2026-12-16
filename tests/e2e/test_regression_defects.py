@@ -5,7 +5,7 @@ Each test reproduces the defect's documented scenario against the isolated stack
 import pytest
 from selenium.webdriver.common.by import By
 
-from tests.support.pages import AuthPage, HomePage, app_state, holds_for, wait
+from tests.support.pages import HomePage, app_state, holds_for, wait
 
 pytestmark = [pytest.mark.e2e, pytest.mark.regression]
 

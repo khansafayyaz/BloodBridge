@@ -28,8 +28,9 @@ def sign_in(driver, base_url, address, password=PASSWORD):
 
 def fill_request_form(driver, *, blood_group="O+", units="2", hospital="Synthetic General Hospital",
                       needed_by=None, urgency="Urgent"):
-    from selenium.webdriver.support.ui import Select
     import datetime as dt
+
+    from selenium.webdriver.support.ui import Select
 
     form = wait(driver).until(lambda d: d.find_element(By.ID, "request-form"))
     Select(form.find_element(By.NAME, "blood_group")).select_by_value(blood_group)

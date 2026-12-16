@@ -7,7 +7,7 @@ import pytest
 from selenium.webdriver.common.by import By
 
 from tests.e2e.helpers import new_user
-from tests.support.pages import AuthPage, HomePage, wait
+from tests.support.pages import HomePage
 from tests.support.safety import ROOT
 from tests.support.webserver import WebServer
 

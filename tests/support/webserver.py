@@ -6,8 +6,8 @@ Optional response headers (e.g. the deployment Content-Security-Policy) can be a
 """
 import functools
 import json
-import threading
 import socket
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from .safety import WEB_DIR, assert_safe_backend_url

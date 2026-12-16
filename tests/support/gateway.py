@@ -19,10 +19,10 @@ import json
 import queue
 import re
 import secrets
+import socket
 import threading
 import time
 import uuid
-import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlparse
 
@@ -195,7 +195,8 @@ class Gateway:
         try:
             claims = jwt_tools.decode(token, self.jwt_secret)
         except ValueError as exc:
-            raise ApiError(401, {"code": "PGRST301", "message": f"JWT invalid: {exc}", "details": None, "hint": None})
+            raise ApiError(401, {"code": "PGRST301", "message": f"JWT invalid: {exc}", "details": None,
+                                 "hint": None}) from exc
         if claims.get("role") not in ("anon", "authenticated", "service_role"):
             raise ApiError(401, {"code": "PGRST301", "message": "Unknown role", "details": None, "hint": None})
         return claims
@@ -239,7 +240,7 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             return json.loads(raw)
         except json.JSONDecodeError:
-            raise ApiError(400, {"code": "PGRST102", "message": "Invalid JSON body", "details": None, "hint": None})
+            raise ApiError(400, {"code": "PGRST102", "message": "Invalid JSON body", "details": None, "hint": None}) from None
 
     def do_OPTIONS(self):
         self._send(204)
@@ -345,7 +346,7 @@ class _Handler(BaseHTTPRequestHandler):
                             ).fetchone()
                     except psycopg.Error:
                         # Supabase Auth reports trigger/constraint failures during signup this way.
-                        raise self._auth_error(500, "unexpected_failure", "Database error saving new user")
+                        raise self._auth_error(500, "unexpected_failure", "Database error saving new user") from None
                     return 200, self.gw.session_json(row), {}
                 if route == "token" and method == "POST":
                     grant = params.get("grant_type")
@@ -540,7 +541,7 @@ class _Handler(BaseHTTPRequestHandler):
                     return 204, None, {}
                 raise ApiError(405, {"code": "PGRST117", "message": "Unsupported method", "details": None, "hint": None})
         except psycopg.Error as exc:
-            raise pg_error(exc, claims["role"])
+            raise pg_error(exc, claims["role"]) from exc
         finally:
             self.gw.pool.put(conn)
 
