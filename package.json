@@ -3,7 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": { "seed:demo": "node supabase/seed/seed-demo.mjs" },
-  "dependencies": { "@supabase/supabase-js": "^2.57.0", "dotenv": "^16.4.7" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "seed:demo": "node supabase/seed/seed-demo.mjs",
+    "vendor:supabase": "node tools/vendor-supabase.mjs",
+    "test:unit": "node --test \"tests/unit/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0",
+    "dotenv": "^16.4.7"
+  }
 }

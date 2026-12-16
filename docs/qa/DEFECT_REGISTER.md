@@ -18,13 +18,13 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 5 |
-| Resolved | 13 |
+| Open | 2 |
+| Resolved | 16 |
 
 | Verification status | Count |
 |---|---|
-| Code-confirmed | 5 |
-| Runtime-reproduced | 14 |
+| Code-confirmed | 4 |
+| Runtime-reproduced | 15 |
 | Suspected | 1 |
 
 ## Register
@@ -42,9 +42,9 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-09](#def-09) | S-05 | Requests | Duplicate direct donor requests | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-10](#def-10) | S-06 | Navigation | Sidebar help link does not navigate | Low | P3 | Runtime-reproduced | Resolved (M4) |
 | [DEF-11](#def-11) | S-07 | Validation | Inconsistent donor age limits | Low | P3 | Runtime-reproduced | Resolved (M4) |
-| [DEF-12](#def-12) | SEC-07 | Security / Admin export | CSV formula injection in request report | Medium | P2 | Code-confirmed | Open |
-| [DEF-13](#def-13) | SEC-05 | Security / Dependencies | Unpinned third-party script without integrity | Medium | P2 | Runtime-reproduced | Open |
-| [DEF-14](#def-14) | SEC-06 | Security / Deployment | Missing Content-Security-Policy and HSTS | Medium | P2 | Code-confirmed | Open |
+| [DEF-12](#def-12) | SEC-07 | Security / Admin export | CSV formula injection in request report | Medium | P2 | Runtime-reproduced | Resolved (M5) |
+| [DEF-13](#def-13) | SEC-05 | Security / Dependencies | Unpinned third-party script without integrity | Medium | P2 | Runtime-reproduced | Resolved (M5) |
+| [DEF-14](#def-14) | SEC-06 | Security / Deployment | Missing Content-Security-Policy and HSTS | Medium | P2 | Code-confirmed | Resolved (M5) |
 | [DEF-15](#def-15) | — | Accessibility | Form labels not associated with inputs | Medium | P2 | Code-confirmed | Open |
 | [DEF-16](#def-16) | — | Requests | Double submission creates duplicate requests | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-17](#def-17) | — | Accessibility | Menu and icon buttons lack state and clear labels | Low | P3 | Code-confirmed | Open |
@@ -300,11 +300,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Cell is evaluated as a formula. |
 | Severity | Medium |
 | Priority | P2 |
-| Evidence | Static analysis |
-| Verification Status | Code-confirmed |
+| Evidence | Unit tests: 6 formula payloads passed through unchanged before the fix (tests/unit/csv.test.mjs) |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Prefix risky leading characters with an apostrophe when serialising. |
 | Regression Test | tests/unit/csv.test.mjs |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M5) |
 
 ### DEF-13
 
@@ -325,7 +325,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Self-host the lockfile-pinned UMD build in web/js/vendor/. |
 | Regression Test | tests/e2e/test_security_headers.py::test_no_third_party_scripts |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M5) |
 
 ### DEF-14
 
@@ -346,7 +346,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Verification Status | Code-confirmed |
 | Proposed Correction | Add CSP, HSTS, X-Frame-Options; test the app under the CSP locally. |
 | Regression Test | tests/e2e/test_security_headers.py |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M5) |
 
 ### DEF-15
 

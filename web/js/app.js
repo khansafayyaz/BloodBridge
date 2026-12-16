@@ -5,7 +5,10 @@
    Complete application script
 ========================================================= */
 
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { toCsv } from './lib/csv.js';
+
+// supabase-js is self-hosted (web/js/vendor/supabase.js, version pinned by package-lock.json; DEF-13).
+const { createClient } = window.supabase;
 
 /* ================= CONFIGURATION ================= */
 
@@ -1984,11 +1987,7 @@ function openHelp() {
 /* ================= CSV EXPORT ================= */
 
 function downloadCSV(filename, rows) {
-  const csv = rows.map(row =>
-    row.map(value =>
-      `"${String(value ?? '').replace(/"/g, '""')}"`
-    ).join(',')
-  ).join('\r\n');
+  const csv = toCsv(rows);
 
   const url = URL.createObjectURL(
     new Blob([csv], { type: 'text/csv;charset=utf-8;' })

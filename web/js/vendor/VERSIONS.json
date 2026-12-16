@@ -1,0 +1,7 @@
+{
+  "@supabase/supabase-js": {
+    "version": "2.120.1",
+    "file": "supabase.js",
+    "sha256": "cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246"
+  }
+}
