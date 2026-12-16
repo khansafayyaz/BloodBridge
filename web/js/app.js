@@ -105,6 +105,43 @@ function fail(error, fallback = 'Something went wrong. Please try again.') {
   toast(error?.message || fallback, 'error');
 }
 
+/*
+  Runs a user action with in-flight protection (DEF-16) and error reporting (DEF-08).
+  The triggering control (or every button of a form) is disabled until the action settles.
+*/
+async function runAction(trigger, action, fallback) {
+  const controls = !trigger ? [] :
+    trigger.tagName === 'FORM' ? [...trigger.querySelectorAll('button')] : [trigger];
+
+  if (controls.some(control => control.dataset.busy === 'true')) return undefined;
+
+  const previous = controls.map(control => control.disabled);
+  controls.forEach(control => {
+    control.dataset.busy = 'true';
+    control.disabled = true;
+    control.setAttribute('aria-busy', 'true');
+  });
+
+  try {
+    return await action();
+  } catch (error) {
+    fail(error, fallback);
+    return undefined;
+  } finally {
+    controls.forEach((control, index) => {
+      delete control.dataset.busy;
+      control.disabled = previous[index];
+      control.removeAttribute('aria-busy');
+    });
+  }
+}
+
+// Wraps a submit handler so the form cannot be submitted twice and failures are reported.
+const guardedSubmit = handler => event => {
+  event.preventDefault();
+  return runAction(event.currentTarget, () => handler(event));
+};
+
 function ready() {
   if (!isConfigured()) {
     toast('Please configure Supabase in config.js first.', 'error');
@@ -184,9 +221,10 @@ async function loadSessionProfile(authUser) {
         phone: metadata.phone || '',
         city: metadata.city || '',
         area: metadata.area || '',
-        role: metadata.role || 'requester',
-        blood_group: metadata.blood_group || '',
-        age: metadata.age || null,
+        // Never send '' for constrained columns, and never let client metadata request an elevated role (DEF-07).
+        role: metadata.role === 'donor' ? 'donor' : 'requester',
+        blood_group: metadata.role === 'donor' && metadata.blood_group ? metadata.blood_group : null,
+        age: Number(metadata.age) || null,
         relationship: metadata.relationship || '',
         verified: false,
         availability: false
@@ -428,8 +466,7 @@ function renderAuth(mode) {
         <button class="btn btn-primary auth-submit">Update password →</button>
       </form>`;
 
-    $('#reset-form').addEventListener('submit', async event => {
-      event.preventDefault();
+    $('#reset-form').addEventListener('submit', guardedSubmit(async event => {
 
       const form = new FormData(event.currentTarget);
       const password = String(form.get('password'));
@@ -450,7 +487,7 @@ function renderAuth(mode) {
         currentUser = null;
         showAuth('login');
       }
-    });
+    }));
 
     return;
   }
@@ -472,7 +509,7 @@ function renderAuth(mode) {
         <button data-auth-mode="login">Back to login</button>
       </div>`;
 
-    $('#forgot-form').addEventListener('submit', forgotPassword);
+    $('#forgot-form').addEventListener('submit', guardedSubmit(forgotPassword));
     return;
   }
 
@@ -501,7 +538,7 @@ function renderAuth(mode) {
         <button data-auth-mode="signup">Create an account</button>
       </div>`;
 
-    $('#login-form').addEventListener('submit', login);
+    $('#login-form').addEventListener('submit', guardedSubmit(login));
     return;
   }
 
@@ -592,7 +629,7 @@ function renderAuth(mode) {
       <button data-auth-mode="login">Log in</button>
     </div>`;
 
-  $('#signup-form').addEventListener('submit', signup);
+  $('#signup-form').addEventListener('submit', guardedSubmit(signup));
 }
 
 /* ================= LOGIN ================= */
@@ -1929,7 +1966,19 @@ function openDonationModal() {
 
   $('#modal').showModal();
 
-  $('#donation-form').addEventListener('submit', addDonation);
+  $('#donation-form').addEventListener('submit', guardedSubmit(addDonation));
+}
+
+/* ================= HELP ================= */
+
+function openHelp() {
+  $('#modal-content').innerHTML = `
+    <h2>Help centre</h2>
+    <p>Frequently asked questions about using Blood Bridge.</p>
+    <div class="faq-list">${$('#faq .faq-list').innerHTML}</div>
+    <p class="panel-desc">For account or access problems, contact the platform administrator.
+      Blood Bridge does not give medical advice.</p>`;
+  $('#modal').showModal();
 }
 
 /* ================= CSV EXPORT ================= */
@@ -1995,11 +2044,11 @@ function bindPageEvents() {
   }
 
   if (activePage === 'create') {
-    $('#request-form').addEventListener('submit', createRequest);
+    $('#request-form').addEventListener('submit', guardedSubmit(createRequest));
   }
 
   if (activePage === 'profile') {
-    $('#profile-form').addEventListener('submit', saveProfile);
+    $('#profile-form').addEventListener('submit', guardedSubmit(saveProfile));
   }
 
   if (activePage === 'users') {
@@ -2022,7 +2071,7 @@ function bindPageEvents() {
   }
 
   if (activePage === 'dashboard' && currentUser.role === 'donor') {
-    $('#availability-toggle')?.addEventListener('change', async event => {
+    $('#availability-toggle')?.addEventListener('change', event => runAction(event.target, async () => {
       const newValue = event.target.checked;
 
       const { error } = await supabase
@@ -2040,7 +2089,7 @@ function bindPageEvents() {
 
       await refreshData();
       toast('Availability updated.', 'success');
-    });
+    }));
   }
 }
 
@@ -2051,7 +2100,8 @@ async function submitContact(event) {
 
   if (!ready()) return;
 
-  const form = new FormData(event.currentTarget);
+  const formElement = event.currentTarget;
+  const form = new FormData(formElement);
 
   const row = {
     name: String(form.get('name')).trim(),
@@ -2069,7 +2119,7 @@ async function submitContact(event) {
     return;
   }
 
-  event.currentTarget.reset();
+  formElement.reset();
 
   $('#contact-feedback').textContent =
     'Thank you. Your message has been submitted.';
@@ -2078,7 +2128,7 @@ async function submitContact(event) {
 /* ================= GLOBAL EVENTS ================= */
 
 function bindGlobal() {
-  $('#contact-form').addEventListener('submit', submitContact);
+  $('#contact-form').addEventListener('submit', guardedSubmit(submitContact));
 
   document.addEventListener('click', async event => {
 
@@ -2128,52 +2178,52 @@ function bindGlobal() {
     const accept = event.target.closest('[data-accept]');
 
     if (accept) {
-      await acceptRequest(accept.dataset.accept);
+      await runAction(accept, () => acceptRequest(accept.dataset.accept));
       return;
     }
 
     const contact = event.target.closest('[data-contact]');
 
     if (contact) {
-      await sendDonorRequest(contact.dataset.contact);
+      await runAction(contact, () => sendDonorRequest(contact.dataset.contact));
       return;
     }
 
     const verify = event.target.closest('[data-verify]');
 
     if (verify) {
-      await verifyUser(verify.dataset.verify);
+      await runAction(verify, () => verifyUser(verify.dataset.verify));
       return;
     }
 
     const status = event.target.closest('[data-set-status]');
 
     if (status) {
-      await setRequestStatus(
+      await runAction(status, () => setRequestStatus(
         status.dataset.setStatus,
         status.dataset.status
-      );
+      ));
       return;
     }
 
     const fulfill = event.target.closest('[data-fulfill]');
 
     if (fulfill) {
-      await setRequestStatus(fulfill.dataset.fulfill, 'fulfilled');
+      await runAction(fulfill, () => setRequestStatus(fulfill.dataset.fulfill, 'fulfilled'));
       return;
     }
 
     const cancel = event.target.closest('[data-cancel]');
 
     if (cancel) {
-      await setRequestStatus(cancel.dataset.cancel, 'cancelled');
+      await runAction(cancel, () => setRequestStatus(cancel.dataset.cancel, 'cancelled'));
       return;
     }
 
     const read = event.target.closest('[data-read]');
 
     if (read) {
-      await markRead(read.dataset.read);
+      await runAction(read, () => markRead(read.dataset.read));
       return;
     }
 
@@ -2245,7 +2295,7 @@ function bindGlobal() {
 
   $('#help-link').addEventListener('click', event => {
     event.preventDefault();
-    toast('Please use the project README for setup and support.');
+    openHelp();
   });
 }
 
@@ -2327,5 +2377,10 @@ async function init() {
 }
 
 /* ================= START APPLICATION ================= */
+
+window.addEventListener('unhandledrejection', event => {
+  event.preventDefault();
+  fail(event.reason);
+});
 
 document.addEventListener('DOMContentLoaded', init);

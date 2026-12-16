@@ -10,22 +10,22 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Critical | 0 |
 | High | 1 |
-| Medium | 11 |
+| Medium | 12 |
 | Low | 7 |
-| **Total** | **19** |
+| **Total** | **20** |
 
 | Resolution status | Count |
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 9 |
-| Resolved | 8 |
+| Open | 5 |
+| Resolved | 13 |
 
 | Verification status | Count |
 |---|---|
-| Code-confirmed | 8 |
-| Runtime-reproduced | 9 |
-| Suspected | 2 |
+| Code-confirmed | 5 |
+| Runtime-reproduced | 14 |
+| Suspected | 1 |
 
 ## Register
 
@@ -37,19 +37,20 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-04](#def-04) | — | Test infrastructure | Automated tests not isolated or CI-ready | Medium | P1 | Code-confirmed | In progress |
 | [DEF-05](#def-05) | S-01 | Database | schema.sql cannot be re-run | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-06](#def-06) | S-02 | Requests / Database | Request status transitions not enforced | Medium | P1 | Runtime-reproduced | Resolved (M4) |
-| [DEF-07](#def-07) | S-03 | Auth / Profiles | Fallback profile insert violates blood-group check | Low | P3 | Code-confirmed | Open |
-| [DEF-08](#def-08) | S-04 | Reliability | Unhandled asynchronous errors | Medium | P2 | Code-confirmed | Open |
+| [DEF-07](#def-07) | S-03 | Auth / Profiles | Fallback profile insert violates blood-group check | Low | P3 | Runtime-reproduced | Resolved (M4) |
+| [DEF-08](#def-08) | S-04 | Reliability | Unhandled asynchronous errors | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-09](#def-09) | S-05 | Requests | Duplicate direct donor requests | Medium | P2 | Runtime-reproduced | Resolved (M4) |
-| [DEF-10](#def-10) | S-06 | Navigation | Sidebar help link does not navigate | Low | P3 | Code-confirmed | Open |
+| [DEF-10](#def-10) | S-06 | Navigation | Sidebar help link does not navigate | Low | P3 | Runtime-reproduced | Resolved (M4) |
 | [DEF-11](#def-11) | S-07 | Validation | Inconsistent donor age limits | Low | P3 | Runtime-reproduced | Resolved (M4) |
 | [DEF-12](#def-12) | SEC-07 | Security / Admin export | CSV formula injection in request report | Medium | P2 | Code-confirmed | Open |
 | [DEF-13](#def-13) | SEC-05 | Security / Dependencies | Unpinned third-party script without integrity | Medium | P2 | Runtime-reproduced | Open |
 | [DEF-14](#def-14) | SEC-06 | Security / Deployment | Missing Content-Security-Policy and HSTS | Medium | P2 | Code-confirmed | Open |
 | [DEF-15](#def-15) | — | Accessibility | Form labels not associated with inputs | Medium | P2 | Code-confirmed | Open |
-| [DEF-16](#def-16) | — | Requests | Double submission creates duplicate requests | Medium | P2 | Suspected | Open |
+| [DEF-16](#def-16) | — | Requests | Double submission creates duplicate requests | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-17](#def-17) | — | Accessibility | Menu and icon buttons lack state and clear labels | Low | P3 | Code-confirmed | Open |
 | [DEF-18](#def-18) | — | Profiles / Business rule | Donor can change blood group after admin review | Low | P3 | Suspected (needs business decision) | Deferred |
 | [DEF-19](#def-19) | SEC-04 | Deployment | Repository internals published with the website | Low | P2 | Runtime-reproduced | Resolved (M1, 65b15f8) |
+| [DEF-20](#def-20) | — | Contact form | Contact form throws after a successful submission | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 
 ## Details
 
@@ -195,10 +196,10 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Severity | Low |
 | Priority | P3 |
 | Evidence | Static analysis (check constraint vs '' value) |
-| Verification Status | Code-confirmed |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Send null for empty blood group/age and never send role 'admin' from the client. |
-| Regression Test | tests/e2e/test_regression_defects.py::test_def07_missing_profile_is_recreated |
-| Resolution Status | Open |
+| Regression Test | tests/e2e/test_regression_frontend.py::test_def07_missing_profile_is_recreated_on_sign_in |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-08
 
@@ -215,11 +216,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Unhandled promise rejection in console; no feedback. |
 | Severity | Medium |
 | Priority | P2 |
-| Evidence | Static analysis (10 unguarded awaits, 2 try blocks) |
-| Verification Status | Code-confirmed |
+| Evidence | E2E with injected HTTP 500 on notifications reload: console 'Uncaught Object: Injected test failure', no user feedback; passes after fix |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Central async action wrapper with error toast and in-flight state. |
-| Regression Test | tests/e2e/test_regression_defects.py::test_def08_backend_error_is_reported |
-| Resolution Status | Open |
+| Regression Test | tests/e2e/test_regression_frontend.py::test_def08_backend_error_is_reported |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-09
 
@@ -258,10 +259,10 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Severity | Low |
 | Priority | P3 |
 | Evidence | Static analysis |
-| Verification Status | Code-confirmed |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Open an in-app help panel with the existing FAQ content. |
-| Regression Test | tests/e2e/test_regression_defects.py::test_def10_help_link_shows_help |
-| Resolution Status | Open |
+| Regression Test | tests/e2e/test_regression_frontend.py::test_def10_help_link_shows_help |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-11
 
@@ -383,11 +384,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Suspected: two records. |
 | Severity | Medium |
 | Priority | P2 |
-| Evidence | Static analysis (no in-flight guard) |
-| Verification Status | Suspected |
+| Evidence | E2E double click with 1.5 s injected insert latency created 2 requests; 1 after fix |
+| Verification Status | Runtime-reproduced |
 | Proposed Correction | Disable submit buttons while an action is pending. |
-| Regression Test | tests/e2e/test_regression_defects.py::test_def16_double_submit_creates_one_request |
-| Resolution Status | Open |
+| Regression Test | tests/e2e/test_regression_frontend.py::test_def16_double_submit_creates_one_request |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-17
 
@@ -451,3 +452,24 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Proposed Correction | Publish only web/. |
 | Regression Test | M1 validation; tests/e2e/test_security_headers.py |
 | Resolution Status | Resolved (M1, 65b15f8) |
+
+### DEF-20
+
+**Contact form throws after a successful submission**
+
+| Field | Value |
+|---|---|
+| Legacy ID | — |
+| Module | Contact form |
+| Description | submitContact() calls event.currentTarget.reset() after awaiting the insert; currentTarget is null once the event has finished dispatching, so a TypeError is thrown, the form is not cleared and the visitor never sees the confirmation (the message is stored). |
+| Code Location | web/js/app.js submitContact() |
+| Reproduction Steps | 1. Open the homepage. 2. Fill in the contact form with valid data. 3. Submit. |
+| Expected Result | Form clears and 'Thank you. Your message has been submitted.' is shown. |
+| Actual Result | Console: Uncaught TypeError: Cannot read properties of null (reading 'reset'); no confirmation shown. |
+| Severity | Medium |
+| Priority | P2 |
+| Evidence | Found while fixing DEF-08; reproduced by tests/e2e/test_regression_frontend.py::test_def20_contact_form_confirms_submission (failed with the TypeError in the captured console) |
+| Verification Status | Runtime-reproduced |
+| Proposed Correction | Keep a reference to the form element before awaiting. |
+| Regression Test | tests/e2e/test_regression_frontend.py::test_def20_contact_form_confirms_submission |
+| Resolution Status | Resolved (M4) |
