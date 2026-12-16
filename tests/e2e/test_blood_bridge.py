@@ -6,7 +6,9 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
-BASE_URL = "http://127.0.0.1:5500/Blood_Bridge/index.html"
+# URL of the locally served web/ directory, e.g.
+#   python -m http.server 5500 --bind 127.0.0.1 --directory web
+BASE_URL = os.environ.get("BLOODBRIDGE_BASE_URL", "http://127.0.0.1:5500/")
 
 
 def test_homepage_opens(driver):
@@ -72,6 +74,7 @@ def test_forgot_password_form(driver):
         By.ID, "forgot-form"
     ).is_displayed()
 
+@pytest.mark.live_backend
 def test_invalid_login(driver):
     driver.get(BASE_URL)
 
