@@ -70,3 +70,15 @@ def test_def20_contact_form_confirms_submission(driver, base_url, admin_sql):
     driver.execute_script("arguments[0].requestSubmit()", form)
     wait(driver).until(lambda d: "Thank you" in d.find_element(By.ID, "contact-feedback").text)
     assert admin_sql.execute("select count(*) from public.contact_messages").fetchone()[0] == 1
+
+
+@pytest.mark.compatibility
+def test_def21_sign_out_reachable_on_short_screens(driver, base_url, admin_sql):
+    """DEF-21: on a 650 px tall window the sidebar 'Sign out' button can still be reached and used."""
+    driver.set_window_size(1280, 650)
+    address, _ = new_user(admin_sql, "requester")
+    app = sign_in(driver, base_url, address)
+    home = app.logout()
+    wait(driver).until(lambda d: d.find_element(By.ID, "public-view").is_displayed())
+    assert not driver.find_element(By.ID, "app-view").is_displayed()
+    assert home is not None

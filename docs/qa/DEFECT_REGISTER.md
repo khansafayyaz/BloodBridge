@@ -10,21 +10,21 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Critical | 0 |
 | High | 1 |
-| Medium | 12 |
+| Medium | 13 |
 | Low | 7 |
-| **Total** | **20** |
+| **Total** | **21** |
 
 | Resolution status | Count |
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
 | Open | 2 |
-| Resolved | 16 |
+| Resolved | 17 |
 
 | Verification status | Count |
 |---|---|
 | Code-confirmed | 4 |
-| Runtime-reproduced | 15 |
+| Runtime-reproduced | 16 |
 | Suspected | 1 |
 
 ## Register
@@ -51,6 +51,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-18](#def-18) | — | Profiles / Business rule | Donor can change blood group after admin review | Low | P3 | Suspected (needs business decision) | Deferred |
 | [DEF-19](#def-19) | SEC-04 | Deployment | Repository internals published with the website | Low | P2 | Runtime-reproduced | Resolved (M1, 65b15f8) |
 | [DEF-20](#def-20) | — | Contact form | Contact form throws after a successful submission | Medium | P2 | Runtime-reproduced | Resolved (M4) |
+| [DEF-21](#def-21) | — | Layout / Navigation | Sidebar 'Sign out' unreachable on short screens | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 
 ## Details
 
@@ -472,4 +473,25 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Keep a reference to the form element before awaiting. |
 | Regression Test | tests/e2e/test_regression_frontend.py::test_def20_contact_form_confirms_submission |
+| Resolution Status | Resolved (M4) |
+
+### DEF-21
+
+**Sidebar 'Sign out' unreachable on short screens**
+
+| Field | Value |
+|---|---|
+| Legacy ID | — |
+| Module | Layout / Navigation |
+| Description | .sidebar is sticky with height 100vh and no overflow handling, so on viewports shorter than the sidebar content (e.g. 1366x768 laptops with browser chrome) the bottom of the sidebar, including 'Sign out', is clipped and cannot be scrolled to. |
+| Code Location | web/css/styles.css .sidebar |
+| Reproduction Steps | 1. Resize the browser to 1280x650. 2. Sign in. 3. Try to reach 'Sign out' in the sidebar. |
+| Expected Result | Sign out can be reached and clicked. |
+| Actual Result | Button lies below the viewport; clicking at its position hits another element (Selenium ElementClickInterceptedException at y=607 with a 498 px viewport). |
+| Severity | Medium |
+| Priority | P2 |
+| Evidence | Found by tests/e2e/test_requirements_features.py; reproduced by test_def21 with the CSS fix stashed |
+| Verification Status | Runtime-reproduced |
+| Proposed Correction | Allow the sidebar to scroll (overflow-y: auto). |
+| Regression Test | tests/e2e/test_regression_frontend.py::test_def21_sign_out_reachable_on_short_screens |
 | Resolution Status | Resolved (M4) |
