@@ -6,6 +6,10 @@
 ========================================================= */
 
 import { toCsv } from './lib/csv.js';
+import { bloodGroups, dateLabel, esc, groupOptions, initials, roleLabel, today } from './lib/format.js';
+import { allowedTransitions, isOpen, isOpenMatchFor } from './lib/request-rules.js';
+import { signupProblem, isValidRequest } from './lib/validation.js';
+import { emptyCache, state } from './core/state.js';
 
 // supabase-js is self-hosted (web/js/vendor/supabase.js, version pinned by package-lock.json; DEF-13).
 const { createClient } = window.supabase;
@@ -21,72 +25,8 @@ const supabase = CONFIG.url && CONFIG.anonKey
   ? createClient(CONFIG.url, CONFIG.anonKey)
   : null;
 
-const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-
 const $ = (selector, root = document) => root.querySelector(selector);
-const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-
-let currentUser = null;
-let activePage = 'dashboard';
-let selectedRole = 'donor';
-
-let cache = {
-  profiles: [],
-  directory: [],
-  requests: [],
-  publicRequests: [],
-  responses: [],
-  donations: [],
-  notifications: [],
-  contacts: [],
-  donationStatus: null,
-  settings: {}
-};
-
-let publicStats = {
-  donor_count: 0,
-  request_count: 0,
-  fulfilled_count: 0
-};
-
 /* ================= HELPERS ================= */
-
-const esc = (value = '') =>
-  String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[char]);
-
-const initials = (name = 'User') =>
-  name.trim().split(/\s+/).slice(0, 2)
-    .map(part => part[0]).join('').toUpperCase();
-
-const today = () => {
-  const date = new Date();
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
-};
-
-const dateLabel = value => value
-  ? new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    })
-  : 'Not specified';
-
-const roleLabel = role =>
-  role === 'admin' ? 'Administrator' :
-  role === 'donor' ? 'Blood donor' : 'Requester';
-
-const groupOptions = selected =>
-  `<option value="">Select blood group</option>
-   ${bloodGroups.map(group =>
-     `<option value="${group}" ${selected === group ? 'selected' : ''}>${group}</option>`
-   ).join('')}`;
 
 const isConfigured = () => !!supabase;
 
@@ -173,7 +113,7 @@ function showPublic() {
 }
 
 function showAuth(mode = 'login', role = 'donor') {
-  selectedRole = role;
+  state.selectedRole = role;
   setView('auth');
   renderAuth(mode);
 }
@@ -181,9 +121,9 @@ function showAuth(mode = 'login', role = 'donor') {
 function showApp() {
   setView('app');
 
-  $('#user-name').textContent = currentUser.full_name;
-  $('#user-role').textContent = roleLabel(currentUser.role);
-  $('#user-avatar').textContent = initials(currentUser.full_name);
+  $('#user-name').textContent = state.currentUser.full_name;
+  $('#user-role').textContent = roleLabel(state.currentUser.role);
+  $('#user-avatar').textContent = initials(state.currentUser.full_name);
 
   $('#today-date').textContent = new Date().toLocaleDateString(
     undefined,
@@ -258,7 +198,7 @@ async function loadSessionProfile(authUser) {
       throw new Error('Your account has an invalid user role.');
     }
 
-    currentUser = profile;
+    state.currentUser = profile;
 
     await refreshData();
     showApp();
@@ -272,9 +212,9 @@ async function loadSessionProfile(authUser) {
 /* ================= DATABASE DATA ================= */
 
 async function refreshData() {
-  if (!currentUser) return;
+  if (!state.currentUser) return;
 
-  const requestLoad = currentUser.role === 'donor'
+  const requestLoad = state.currentUser.role === 'donor'
     ? supabase.rpc('get_donor_requests')
     : supabase.from('blood_requests')
         .select('*')
@@ -307,49 +247,49 @@ async function refreshData() {
     if (result.error) throw result.error;
   }
 
-  const email = currentUser.email;
+  const email = state.currentUser.email;
 
-  cache = {
+  state.cache = {
     profiles: profiles.data || [],
     directory: directory.data || [],
     requests: requests.data || [],
-    publicRequests: cache.publicRequests || [],
+    publicRequests: state.cache.publicRequests || [],
     responses: responses.data || [],
     donations: donations.data || [],
     notifications: notifications.data || [],
     contacts: []
   };
 
-  currentUser = cache.profiles.find(
-    profile => profile.id === currentUser.id
-  ) || currentUser;
+  state.currentUser = state.cache.profiles.find(
+    profile => profile.id === state.currentUser.id
+  ) || state.currentUser;
 
-  currentUser.email = email;
+  state.currentUser.email = email;
 
   const stats = await supabase.rpc('public_stats');
 
   if (!stats.error && stats.data?.[0]) {
-    publicStats = stats.data[0];
+    state.publicStats = stats.data[0];
   }
 
-  cache.donationStatus = null;
-  cache.settings = {};
+  state.cache.donationStatus = null;
+  state.cache.settings = {};
 
-  if (currentUser.role === 'donor') {
+  if (state.currentUser.role === 'donor') {
     const status = await supabase.rpc('my_donation_status');
     if (status.error) throw status.error;
-    cache.donationStatus = status.data?.[0] || null;
+    state.cache.donationStatus = status.data?.[0] || null;
   }
 
-  if (currentUser.role === 'admin') {
+  if (state.currentUser.role === 'admin') {
     const settings = await supabase.from('app_settings').select('*');
     if (settings.error) throw settings.error;
-    cache.settings = Object.fromEntries((settings.data || []).map(row => [row.key, row.value]));
+    state.cache.settings = Object.fromEntries((settings.data || []).map(row => [row.key, row.value]));
   }
 
-  if (currentUser.role === 'requester') {
-    const ownRequests = cache.requests.filter(
-      request => request.requester_id === currentUser.id
+  if (state.currentUser.role === 'requester') {
+    const ownRequests = state.cache.requests.filter(
+      request => request.requester_id === state.currentUser.id
     );
 
     const results = await Promise.all(
@@ -360,7 +300,7 @@ async function refreshData() {
       )
     );
 
-    cache.contacts = results.flatMap(result =>
+    state.cache.contacts = results.flatMap(result =>
       result.error ? [] : (result.data || [])
     );
   }
@@ -378,11 +318,11 @@ async function loadPublicData() {
   ]);
 
   if (!stats.error && stats.data?.[0]) {
-    publicStats = stats.data[0];
+    state.publicStats = stats.data[0];
   }
 
   if (!requests.error) {
-    cache.publicRequests = requests.data || [];
+    state.cache.publicRequests = requests.data || [];
   }
 
   updatePublicStats();
@@ -390,19 +330,19 @@ async function loadPublicData() {
 }
 
 function profileById(id) {
-  return cache.profiles.find(profile => profile.id === id)
-    || cache.directory.find(profile => profile.id === id);
+  return state.cache.profiles.find(profile => profile.id === id)
+    || state.cache.directory.find(profile => profile.id === id);
 }
 
 function responsesFor(requestId) {
-  return cache.responses.filter(
+  return state.cache.responses.filter(
     response => response.request_id === requestId
   );
 }
 
 function notificationsForMe() {
-  return cache.notifications.filter(
-    notification => notification.user_id === currentUser?.id
+  return state.cache.notifications.filter(
+    notification => notification.user_id === state.currentUser?.id
   );
 }
 
@@ -420,13 +360,13 @@ async function addNotification(userId, title, message) {
 
 function updatePublicStats() {
   $('#stat-donors').textContent =
-    Number(publicStats.donor_count || 0).toLocaleString();
+    Number(state.publicStats.donor_count || 0).toLocaleString();
 
   $('#stat-requests').textContent =
-    Number(publicStats.request_count || 0).toLocaleString();
+    Number(state.publicStats.request_count || 0).toLocaleString();
 
   $('#stat-fulfilled').textContent =
-    Number(publicStats.fulfilled_count || 0).toLocaleString();
+    Number(state.publicStats.fulfilled_count || 0).toLocaleString();
 
   $('#public-blood-groups').innerHTML = bloodGroups.map(group =>
     `<button class="blood-type" data-public-group="${group}">
@@ -437,7 +377,7 @@ function updatePublicStats() {
 }
 
 function renderPublicRequests() {
-  const list = cache.publicRequests
+  const list = state.cache.publicRequests
     .filter(request => request.status !== 'cancelled')
     .slice(0, 3);
 
@@ -504,7 +444,7 @@ function renderAuth(mode) {
       } else {
         toast('Password updated successfully.', 'success');
         await supabase.auth.signOut();
-        currentUser = null;
+        state.currentUser = null;
         showAuth('login');
       }
     }));
@@ -568,11 +508,11 @@ function renderAuth(mode) {
     <p class="auth-subtitle">Choose how you'd like to use Blood Bridge.</p>
 
     <div class="role-options">
-      <button class="role-option ${selectedRole === 'donor' ? 'selected' : ''}" data-role-choice="donor">
+      <button class="role-option ${state.selectedRole === 'donor' ? 'selected' : ''}" data-role-choice="donor">
         <i>♡</i><b>Become a donor</b>
         <span>Offer to help someone in need</span>
       </button>
-      <button class="role-option ${selectedRole === 'requester' ? 'selected' : ''}" data-role-choice="requester">
+      <button class="role-option ${state.selectedRole === 'requester' ? 'selected' : ''}" data-role-choice="requester">
         <i>✚</i><b>Request blood</b>
         <span>Find potential donor connections</span>
       </button>
@@ -610,7 +550,7 @@ function renderAuth(mode) {
           <input name="area" placeholder="e.g. Johar Town">
         </div>
 
-        ${selectedRole === 'donor' ? `
+        ${state.selectedRole === 'donor' ? `
           <div class="field">
             <label>Blood group *</label>
             <select name="bloodGroup" required>${groupOptions()}</select>
@@ -640,7 +580,7 @@ function renderAuth(mode) {
       <div class="form-error" id="auth-error"></div>
 
       <button class="btn btn-primary auth-submit">
-        Create ${selectedRole} account →
+        Create ${state.selectedRole} account →
       </button>
     </form>
 
@@ -677,7 +617,7 @@ async function login(event) {
 
   await loadSessionProfile(data.user);
 
-  if (currentUser) {
+  if (state.currentUser) {
     toast('Welcome back.', 'success');
   }
 }
@@ -700,19 +640,16 @@ async function signup(event) {
 
   const errorBox = $('#auth-error');
 
-  if (password.length < 8) {
-    errorBox.textContent = 'Password must contain at least 8 characters.';
-    return;
-  }
+  const problem = signupProblem({
+    password,
+    consent: Boolean(form.get('consent')),
+    role: state.selectedRole,
+    bloodGroup: String(form.get('bloodGroup') || ''),
+    age
+  });
 
-  if (!form.get('consent')) {
-    errorBox.textContent = 'Please accept the platform terms.';
-    return;
-  }
-
-  if (selectedRole === 'donor' &&
-      (!form.get('bloodGroup') || age < 18 || age > 65)) {
-    errorBox.textContent = 'Donors must enter an age from 18 to 65 and select a blood group.';
+  if (problem) {
+    errorBox.textContent = problem;
     return;
   }
 
@@ -726,9 +663,9 @@ async function signup(event) {
     phone,
     city,
     area,
-    role: selectedRole,
+    role: state.selectedRole,
     blood_group: String(form.get('bloodGroup') || ''),
-    age: selectedRole === 'donor' ? age : null,
+    age: state.selectedRole === 'donor' ? age : null,
     relationship: String(form.get('relationship') || ''),
     verified: false,
     availability: false,
@@ -754,7 +691,7 @@ async function signup(event) {
   if (data.session && data.user) {
     await loadSessionProfile(data.user);
 
-    if (currentUser) {
+    if (state.currentUser) {
       toast('Account created successfully!', 'success');
     }
   } else {
@@ -815,9 +752,9 @@ function renderSidebar() {
   };
 
   $('#side-nav').innerHTML =
-    (menus[currentUser.role] || menus.requester)
+    (menus[state.currentUser.role] || menus.requester)
       .map(([key, icon, label]) => `
-        <button data-page="${key}" class="${activePage === key ? 'active' : ''}">
+        <button data-page="${key}" class="${state.activePage === key ? 'active' : ''}">
           <span>${icon}</span>${label}
         </button>
       `).join('');
@@ -872,17 +809,17 @@ function renderPage(page) {
     admin: ['dashboard', 'users', 'requests', 'analytics', 'notifications']
   };
 
-  if (!allowed[currentUser.role]?.includes(page)) {
+  if (!allowed[state.currentUser.role]?.includes(page)) {
     page = 'dashboard';
   }
 
-  activePage = page;
+  state.activePage = page;
   renderSidebar();
 
   const pageNames = {
     dashboard: 'Dashboard',
     profile: 'My profile',
-    requests: currentUser.role === 'admin' ? 'Request management' : 'Blood requests',
+    requests: state.currentUser.role === 'admin' ? 'Request management' : 'Blood requests',
     history: 'Donation history',
     find: 'Find donors',
     create: 'Create request',
@@ -897,7 +834,7 @@ function renderPage(page) {
   const pages = {
     dashboard: renderDashboard,
     profile: renderProfile,
-    requests: currentUser.role === 'admin'
+    requests: state.currentUser.role === 'admin'
       ? renderAdminRequests
       : renderDonorRequests,
     history: renderHistory,
@@ -947,7 +884,7 @@ function requestTable(items, donorActions = false) {
               ${donorActions ? `
                 <td>
                   ${responsesFor(request.id).some(
-                    response => response.donor_id === currentUser.id
+                    response => response.donor_id === state.currentUser.id
                   )
                     ? '<span class="status accepted">Responded</span>'
                     : `<button class="mini-btn primary" data-accept="${esc(request.id)}">Respond</button>`
@@ -964,30 +901,20 @@ function requestTable(items, donorActions = false) {
 /* ================= DASHBOARD ================= */
 
 function renderDashboard() {
-  if (currentUser.role === 'donor') {
-    const incoming = cache.requests.filter(request =>
-      ['pending', 'contacted'].includes(request.status) &&
-      request.blood_group === currentUser.blood_group &&
-      (
-        request.city.toLowerCase() ===
-        (currentUser.city || '').toLowerCase() ||
-        request.target_donor_id === currentUser.id
-      ) &&
-      (!request.target_donor_id ||
-        request.target_donor_id === currentUser.id)
-    );
+  if (state.currentUser.role === 'donor') {
+    const incoming = state.cache.requests.filter(request => isOpenMatchFor(request, state.currentUser));
 
-    const mine = cache.responses.filter(
-      response => response.donor_id === currentUser.id
+    const mine = state.cache.responses.filter(
+      response => response.donor_id === state.currentUser.id
     );
 
     return pageIntro(
       'YOUR DONOR SPACE',
-      `Hello, ${esc(currentUser.full_name.split(' ')[0])}.`,
+      `Hello, ${esc(state.currentUser.full_name.split(' ')[0])}.`,
       'Your willingness to help can make a meaningful difference.'
     ) + `
       <div class="notice">
-        ${currentUser.verified
+        ${state.currentUser.verified
           ? 'Your profile has been reviewed by an administrator.'
           : 'Your profile is awaiting admin review.'}
         This is not medical clearance.
@@ -995,11 +922,11 @@ function renderDashboard() {
       ${accountNotices()}
 
       <div class="dash-grid">
-        ${metric('Your blood group', esc(currentUser.blood_group), '♥', 'Your registered blood group')}
+        ${metric('Your blood group', esc(state.currentUser.blood_group), '♥', 'Your registered blood group')}
         ${metric('Matching requests', incoming.length, '✚', 'Same group and city')}
         ${metric('Responses sent', mine.length, '✓', 'Potential donor connections')}
-        ${metric('Availability', currentUser.availability ? 'On' : 'Off', '◉',
-          currentUser.availability ? 'Visible in donor search' : 'Hidden from search')}
+        ${metric('Availability', state.currentUser.availability ? 'On' : 'Off', '◉',
+          state.currentUser.availability ? 'Visible in donor search' : 'Hidden from search')}
       </div>
 
       <div class="content-grid">
@@ -1016,7 +943,7 @@ function renderDashboard() {
             <div class="toggle-row">
               <span>Show me as available</span>
               <input class="switch" type="checkbox" id="availability-toggle"
-                ${currentUser.availability ? 'checked' : ''}>
+                ${state.currentUser.availability ? 'checked' : ''}>
             </div>
             <p class="panel-desc">Availability is not a guarantee of medical eligibility.</p>
           `
@@ -1024,9 +951,9 @@ function renderDashboard() {
       </div>`;
   }
 
-  if (currentUser.role === 'requester') {
-    const mine = cache.requests.filter(
-      request => request.requester_id === currentUser.id
+  if (state.currentUser.role === 'requester') {
+    const mine = state.cache.requests.filter(
+      request => request.requester_id === state.currentUser.id
     );
 
     const open = mine.filter(
@@ -1035,7 +962,7 @@ function renderDashboard() {
 
     return pageIntro(
       'YOUR REQUEST SPACE',
-      `Welcome, ${esc(currentUser.full_name.split(' ')[0])}.`,
+      `Welcome, ${esc(state.currentUser.full_name.split(' ')[0])}.`,
       'Keep your blood requests organised and follow responses from potential donors.',
       '<button class="btn btn-primary" data-page="create">＋ New request</button>'
     ) + accountNotices() + `
@@ -1070,7 +997,7 @@ function renderDashboard() {
       </div>`;
   }
 
-  const donors = cache.profiles.filter(
+  const donors = state.cache.profiles.filter(
     profile => profile.role === 'donor'
   );
 
@@ -1082,16 +1009,16 @@ function renderDashboard() {
     'Monitor the Blood Bridge demonstration platform and manage community activity.'
   ) + `
     <div class="dash-grid">
-      ${metric('Registered users', cache.profiles.length, '♙', 'All member accounts')}
+      ${metric('Registered users', state.cache.profiles.length, '♙', 'All member accounts')}
       ${metric('Donors', donors.length, '♡', 'Registered donor accounts')}
-      ${metric('Blood requests', cache.requests.length, '✚', 'Total requests submitted')}
+      ${metric('Blood requests', state.cache.requests.length, '✚', 'Total requests submitted')}
       ${metric('Awaiting review', pending.length, '◷', 'Donor profiles awaiting review')}
     </div>
 
     <div class="content-grid">
       ${panel(
         'Recent blood requests',
-        requestTable(cache.requests.slice(0, 6)),
+        requestTable(state.cache.requests.slice(0, 6)),
         '<button data-page="requests">Manage →</button>'
       )}
 
@@ -1117,14 +1044,14 @@ function renderDashboard() {
 
 function accountNotices() {
   const notices = [];
-  if (currentUser.account_disabled) {
+  if (state.currentUser.account_disabled) {
     notices.push('Your account has been disabled by an administrator. Contact the platform administrator for help.');
   }
-  if (currentUser.role === 'donor' && currentUser.is_active === false) {
+  if (state.currentUser.role === 'donor' && state.currentUser.is_active === false) {
     notices.push('Your donor profile is deactivated, so requesters cannot find you. Reactivate it from My profile.');
   }
-  const status = cache.donationStatus;
-  if (currentUser.role === 'donor' && status?.within_interval) {
+  const status = state.cache.donationStatus;
+  if (state.currentUser.role === 'donor' && status?.within_interval) {
     notices.push(`Your last recorded donation was on ${dateLabel(status.last_donation_date)}. ` +
       `This platform uses a preliminary ${Number(status.interval_days)}-day interval, so you are hidden from donor ` +
       `search and matching until ${dateLabel(status.next_eligible_date)}. This is not a medical eligibility decision.`);
@@ -1135,17 +1062,7 @@ function accountNotices() {
 /* ================= DONOR REQUESTS ================= */
 
 function renderDonorRequests() {
-  const list = cache.requests.filter(request =>
-    ['pending', 'contacted'].includes(request.status) &&
-    request.blood_group === currentUser.blood_group &&
-    (
-      request.city.toLowerCase() ===
-      (currentUser.city || '').toLowerCase() ||
-      request.target_donor_id === currentUser.id
-    ) &&
-    (!request.target_donor_id ||
-      request.target_donor_id === currentUser.id)
-  );
+  const list = state.cache.requests.filter(request => isOpenMatchFor(request, state.currentUser));
 
   return pageIntro(
     'DONOR REQUESTS',
@@ -1184,8 +1101,8 @@ function renderDonorResults() {
   const area = ($('#filter-area')?.value || '').toLowerCase().trim();
   const availability = $('#filter-availability')?.value || 'available';
 
-  let list = cache.directory.filter(profile =>
-    profile.verified && profile.id !== currentUser.id
+  let list = state.cache.directory.filter(profile =>
+    profile.verified && profile.id !== state.currentUser.id
   );
 
   if (group) {
@@ -1257,12 +1174,12 @@ function renderCreate() {
 
           <div class="field">
             <label>City *</label>
-            <input name="city" value="${esc(currentUser.city)}" required>
+            <input name="city" value="${esc(state.currentUser.city)}" required>
           </div>
 
           <div class="field">
             <label>Area / locality</label>
-            <input name="area" value="${esc(currentUser.area || '')}">
+            <input name="area" value="${esc(state.currentUser.area || '')}">
           </div>
 
           <div class="field">
@@ -1286,7 +1203,7 @@ function renderCreate() {
 
           <div class="field">
             <label>Contact number *</label>
-            <input name="contact" value="${esc(currentUser.phone)}" required>
+            <input name="contact" value="${esc(state.currentUser.phone)}" required>
           </div>
 
           <div class="field full">
@@ -1316,8 +1233,8 @@ function renderCreate() {
 /* ================= MY REQUESTS ================= */
 
 function renderMyRequests() {
-  const list = cache.requests.filter(
-    request => request.requester_id === currentUser.id
+  const list = state.cache.requests.filter(
+    request => request.requester_id === state.currentUser.id
   );
 
   return pageIntro(
@@ -1356,7 +1273,7 @@ function renderMyRequests() {
             ` : ''}
           </div>
 
-          ${cache.contacts.filter(
+          ${state.cache.contacts.filter(
             contact => contact.request_id === request.id
           ).map(contact => `
             <div class="notice">
@@ -1373,8 +1290,8 @@ function renderMyRequests() {
 /* ================= DONATION HISTORY ================= */
 
 function renderHistory() {
-  const list = cache.donations.filter(
-    donation => donation.donor_id === currentUser.id
+  const list = state.cache.donations.filter(
+    donation => donation.donor_id === state.currentUser.id
   );
 
   return pageIntro(
@@ -1420,30 +1337,30 @@ function renderProfile() {
     <div class="profile-layout">
 
       <section class="panel profile-summary">
-        <div class="profile-big-avatar">${initials(currentUser.full_name)}</div>
-        <h3>${esc(currentUser.full_name)}</h3>
+        <div class="profile-big-avatar">${initials(state.currentUser.full_name)}</div>
+        <h3>${esc(state.currentUser.full_name)}</h3>
 
         <p>
-          ${roleLabel(currentUser.role)} account ·
-          ${currentUser.verified ? 'Reviewed' : 'Awaiting review'}
+          ${roleLabel(state.currentUser.role)} account ·
+          ${state.currentUser.verified ? 'Reviewed' : 'Awaiting review'}
         </p>
 
         <div class="profile-detail">
           <div>
             <span>EMAIL</span>
-            <b>${esc(currentUser.email || 'Managed by Supabase Auth')}</b>
+            <b>${esc(state.currentUser.email || 'Managed by Supabase Auth')}</b>
           </div>
           <div>
             <span>PHONE</span>
-            <b>${esc(currentUser.phone)}</b>
+            <b>${esc(state.currentUser.phone)}</b>
           </div>
           <div>
             <span>CITY</span>
-            <b>${esc(currentUser.city)}</b>
+            <b>${esc(state.currentUser.city)}</b>
           </div>
           <div>
             <span>BLOOD GROUP</span>
-            <b>${esc(currentUser.blood_group || 'Not applicable')}</b>
+            <b>${esc(state.currentUser.blood_group || 'Not applicable')}</b>
           </div>
         </div>
       </section>
@@ -1454,35 +1371,35 @@ function renderProfile() {
         <form id="profile-form">
           <div class="field">
             <label>Full name</label>
-            <input name="full_name" value="${esc(currentUser.full_name)}" required maxlength="80">
+            <input name="full_name" value="${esc(state.currentUser.full_name)}" required maxlength="80">
           </div>
 
           <div class="field">
             <label>Phone</label>
-            <input name="phone" value="${esc(currentUser.phone)}" required>
+            <input name="phone" value="${esc(state.currentUser.phone)}" required>
           </div>
 
           <div class="form-grid">
             <div class="field">
               <label>City</label>
-              <input name="city" value="${esc(currentUser.city)}" required>
+              <input name="city" value="${esc(state.currentUser.city)}" required>
             </div>
 
             <div class="field">
               <label>Area</label>
-              <input name="area" value="${esc(currentUser.area || '')}">
+              <input name="area" value="${esc(state.currentUser.area || '')}">
             </div>
           </div>
 
-          ${currentUser.role === 'donor' ? `
+          ${state.currentUser.role === 'donor' ? `
             <div class="field">
               <label>Blood group</label>
               <select name="blood_group">
-                ${groupOptions(currentUser.blood_group)}
+                ${groupOptions(state.currentUser.blood_group)}
               </select>
             </div>
             <label class="checkline">
-              <input type="checkbox" name="is_active" ${currentUser.is_active === false ? '' : 'checked'}>
+              <input type="checkbox" name="is_active" ${state.currentUser.is_active === false ? '' : 'checked'}>
               Keep my donor profile active (visible to requesters and matching)
             </label>
           ` : ''}
@@ -1545,7 +1462,7 @@ function renderUsers() {
 }
 
 function renderUserTable() {
-  let list = [...cache.profiles];
+  let list = [...state.cache.profiles];
 
   const query = ($('#user-search')?.value || '').toLowerCase();
   const role = $('#user-role-filter')?.value || 'all';
@@ -1582,7 +1499,7 @@ function renderUserTable() {
                   ${profile.role === 'donor' && !profile.verified
                     ? `<button class="mini-btn primary" data-verify="${esc(profile.id)}">Verify</button>`
                     : ''}
-                  ${profile.id === currentUser.id ? '' : `
+                  ${profile.id === state.currentUser.id ? '' : `
                     <button class="mini-btn ${profile.account_disabled ? '' : 'danger'}"
                       data-toggle-disabled="${esc(profile.id)}"
                       data-disabled="${profile.account_disabled ? 'false' : 'true'}">
@@ -1623,7 +1540,7 @@ function renderAdminRequests() {
 }
 
 function renderAdminRequestTable() {
-  let list = [...cache.requests];
+  let list = [...state.cache.requests];
 
   const status = $('#request-status-filter')?.value || 'all';
   const query = ($('#request-search')?.value || '').toLowerCase();
@@ -1671,23 +1588,11 @@ function renderAdminRequestTable() {
 
 /* ================= REQUEST STATUS RULES ================= */
 
-// FR-10: pending -> contacted | fulfilled | cancelled; contacted -> fulfilled | cancelled; terminal otherwise.
-const STATUS_TRANSITIONS = {
-  pending: ['contacted', 'fulfilled', 'cancelled'],
-  contacted: ['fulfilled', 'cancelled'],
-  fulfilled: [],
-  cancelled: []
-};
-
 const STATUS_ACTION_LABELS = {
   contacted: ['Contacted', ''],
   fulfilled: ['Fulfilled', 'primary'],
   cancelled: ['Cancel', 'danger']
 };
-
-function allowedTransitions(status) {
-  return STATUS_TRANSITIONS[status] || [];
-}
 
 function statusActions(request) {
   const next = allowedTransitions(request.status);
@@ -1699,17 +1604,17 @@ function statusActions(request) {
 }
 
 function openDirectRequestTo(donorId) {
-  return cache.requests.some(request =>
-    request.requester_id === currentUser?.id &&
+  return state.cache.requests.some(request =>
+    request.requester_id === state.currentUser?.id &&
     request.target_donor_id === donorId &&
-    allowedTransitions(request.status).length > 0
+    isOpen(request)
   );
 }
 
 /* ================= ANALYTICS ================= */
 
 function renderAnalytics() {
-  const donors = cache.profiles.filter(
+  const donors = state.cache.profiles.filter(
     profile => profile.role === 'donor'
   );
 
@@ -1728,14 +1633,14 @@ function renderAnalytics() {
     'Live counts calculated from the Supabase database.'
   ) + `
     <div class="dash-grid">
-      ${metric('Total members', cache.profiles.length, '♙', 'Donors and requesters')}
+      ${metric('Total members', state.cache.profiles.length, '♙', 'Donors and requesters')}
       ${metric('Open requests',
-        cache.requests.filter(r =>
+        state.cache.requests.filter(r =>
           !['fulfilled', 'cancelled'].includes(r.status)
         ).length,
         '◷', 'Current requests')}
       ${metric('Fulfilled requests',
-        cache.requests.filter(r => r.status === 'fulfilled').length,
+        state.cache.requests.filter(r => r.status === 'fulfilled').length,
         '✓', 'Marked fulfilled')}
       ${metric('Reviewed donors',
         donors.filter(p => p.verified).length,
@@ -1766,7 +1671,7 @@ function renderAnalytics() {
               .map(status => `
                 <div class="toggle-row">
                   <span>${status[0].toUpperCase() + status.slice(1)}</span>
-                  <b>${cache.requests.filter(
+                  <b>${state.cache.requests.filter(
                     request => request.status === status
                   ).length}</b>
                 </div>
@@ -1782,7 +1687,7 @@ function renderAnalytics() {
         <form id="interval-form" class="toolbar">
           <label for="interval-days">Days between recorded donations</label>
           <input id="interval-days" name="days" class="search-input" type="number" min="1" max="365" required
-            value="${esc(cache.settings.donation_interval_days ?? 56)}">
+            value="${esc(state.cache.settings.donation_interval_days ?? 56)}">
           <button class="mini-btn primary" type="submit">Save interval</button>
         </form>
         <p class="panel-desc">A preliminary platform filter based on self-reported donation history,
@@ -1803,7 +1708,7 @@ async function createRequest(event) {
   const form = new FormData(event.currentTarget);
 
   const row = {
-    requester_id: currentUser.id,
+    requester_id: state.currentUser.id,
     blood_group: String(form.get('blood_group')),
     units: Number(form.get('units')),
     city: String(form.get('city')).trim(),
@@ -1816,9 +1721,7 @@ async function createRequest(event) {
     public_visible: !!form.get('public_visible')
   };
 
-  if (!row.city || !row.hospital || !row.contact ||
-      row.units < 1 || row.units > 10 || !row.needed_by ||
-      row.needed_by < today()) {
+  if (!isValidRequest(row, today())) {
     toast('Please check all required fields.', 'error');
     return;
   }
@@ -1853,7 +1756,7 @@ async function acceptRequest(requestId) {
   }
 
   await refreshData();
-  renderPage(activePage);
+  renderPage(state.activePage);
   toast('Your response has been sent.', 'success');
 }
 
@@ -1864,16 +1767,16 @@ async function sendDonorRequest(donorId) {
   const { error } = await supabase
     .from('blood_requests')
     .insert({
-      requester_id: currentUser.id,
+      requester_id: state.currentUser.id,
       target_donor_id: donorId,
       blood_group: donor.blood_group,
       units: 1,
-      city: currentUser.city,
-      area: currentUser.area || '',
+      city: state.currentUser.city,
+      area: state.currentUser.area || '',
       hospital: 'To be confirmed with requester',
       needed_by: today(),
       urgency: 'Normal',
-      contact: currentUser.phone,
+      contact: state.currentUser.phone,
       note: 'Direct donor connection request',
       public_visible: false
     });
@@ -1904,7 +1807,7 @@ async function setRequestStatus(id, status) {
   }
 
   await refreshData();
-  renderPage(activePage);
+  renderPage(state.activePage);
   toast('Request status updated.', 'success');
 }
 
@@ -1926,7 +1829,7 @@ async function verifyUser(id) {
   );
 
   await refreshData();
-  renderPage(activePage);
+  renderPage(state.activePage);
   toast('Donor profile reviewed.', 'success');
 }
 
@@ -1942,7 +1845,7 @@ async function setAccountDisabled(id, disabled) {
   }
 
   await refreshData();
-  renderPage(activePage);
+  renderPage(state.activePage);
   toast(disabled ? 'Account disabled.' : 'Account enabled.', 'success');
 }
 
@@ -1985,14 +1888,14 @@ async function saveProfile(event) {
     updates.blood_group = String(form.get('blood_group'));
   }
 
-  if (currentUser.role === 'donor') {
+  if (state.currentUser.role === 'donor') {
     updates.is_active = form.has('is_active');
   }
 
   const { error } = await supabase
     .from('profiles')
     .update(updates)
-    .eq('id', currentUser.id);
+    .eq('id', state.currentUser.id);
 
   if (error) {
     fail(error);
@@ -2001,8 +1904,8 @@ async function saveProfile(event) {
 
   await refreshData();
 
-  $('#user-name').textContent = currentUser.full_name;
-  $('#user-avatar').textContent = initials(currentUser.full_name);
+  $('#user-name').textContent = state.currentUser.full_name;
+  $('#user-avatar').textContent = initials(state.currentUser.full_name);
 
   toast('Profile updated.', 'success');
   renderPage('profile');
@@ -2033,7 +1936,7 @@ async function addDonation(event) {
   const { error } = await supabase
     .from('donation_history')
     .insert({
-      donor_id: currentUser.id,
+      donor_id: state.currentUser.id,
       donation_date: String(form.get('date')),
       facility: String(form.get('facility')).trim(),
       note: String(form.get('note') || '').trim()
@@ -2116,7 +2019,7 @@ function exportReport() {
       'Request ID', 'Blood group', 'City', 'Facility',
       'Units', 'Urgency', 'Status', 'Needed by', 'Created at'
     ],
-    ...cache.requests.map(request => [
+    ...state.cache.requests.map(request => [
       request.id,
       request.blood_group,
       request.city,
@@ -2135,7 +2038,7 @@ function exportReport() {
 /* ================= PAGE EVENT BINDING ================= */
 
 function bindPageEvents() {
-  if (activePage === 'find') {
+  if (state.activePage === 'find') {
     ['filter-group', 'filter-city', 'filter-area',
       'filter-availability'].forEach(id => {
       const element = $('#' + id);
@@ -2151,26 +2054,26 @@ function bindPageEvents() {
     renderDonorResults();
   }
 
-  if (activePage === 'create') {
+  if (state.activePage === 'create') {
     $('#request-form').addEventListener('submit', guardedSubmit(createRequest));
   }
 
-  if (activePage === 'profile') {
+  if (state.activePage === 'profile') {
     $('#profile-form').addEventListener('submit', guardedSubmit(saveProfile));
   }
 
-  if (activePage === 'analytics') {
+  if (state.activePage === 'analytics') {
     $('#interval-form').addEventListener('submit', guardedSubmit(saveInterval));
   }
 
-  if (activePage === 'users') {
+  if (state.activePage === 'users') {
     renderUserTable();
 
     $('#user-search').addEventListener('input', renderUserTable);
     $('#user-role-filter').addEventListener('change', renderUserTable);
   }
 
-  if (activePage === 'requests' && currentUser.role === 'admin') {
+  if (state.activePage === 'requests' && state.currentUser.role === 'admin') {
     renderAdminRequestTable();
 
     $('#request-status-filter').addEventListener(
@@ -2182,14 +2085,14 @@ function bindPageEvents() {
     );
   }
 
-  if (activePage === 'dashboard' && currentUser.role === 'donor') {
+  if (state.activePage === 'dashboard' && state.currentUser.role === 'donor') {
     $('#availability-toggle')?.addEventListener('change', event => runAction(event.target, async () => {
       const newValue = event.target.checked;
 
       const { error } = await supabase
         .from('profiles')
         .update({ availability: newValue })
-        .eq('id', currentUser.id);
+        .eq('id', state.currentUser.id);
 
       if (error) {
         fail(error);
@@ -2197,7 +2100,7 @@ function bindPageEvents() {
         return;
       }
 
-      currentUser.availability = newValue;
+      state.currentUser.availability = newValue;
 
       await refreshData();
       toast('Availability updated.', 'success');
@@ -2264,7 +2167,7 @@ function bindGlobal() {
     const role = event.target.closest('[data-role-choice]');
 
     if (role) {
-      selectedRole = role.dataset.roleChoice;
+      state.selectedRole = role.dataset.roleChoice;
       renderAuth('signup');
       return;
     }
@@ -2272,7 +2175,7 @@ function bindGlobal() {
     const page = event.target.closest('[data-page]');
 
     if (page) {
-      if (currentUser) {
+      if (state.currentUser) {
         renderPage(page.dataset.page);
         $('#sidebar').classList.remove('open');
       }
@@ -2282,7 +2185,7 @@ function bindGlobal() {
     const group = event.target.closest('[data-public-group]');
 
     if (group) {
-      selectedRole = 'requester';
+      state.selectedRole = 'requester';
       showAuth('signup', 'requester');
       return;
     }
@@ -2380,18 +2283,9 @@ function bindGlobal() {
       return;
     }
 
-    currentUser = null;
+    state.currentUser = null;
 
-    cache = {
-      profiles: [],
-      directory: [],
-      requests: [],
-      publicRequests: [],
-      responses: [],
-      donations: [],
-      notifications: [],
-      contacts: []
-    };
+    state.cache = emptyCache();
 
     showPublic();
     toast('You have signed out.');
@@ -2456,14 +2350,14 @@ async function init() {
       Register listener before checking the session.
     */
 
-    supabase.auth.onAuthStateChange((event, session) => {
+    supabase.auth.onAuthStateChange(event => {
 
       if (event === 'PASSWORD_RECOVERY') {
         showAuth('reset');
       }
 
       if (event === 'SIGNED_OUT') {
-        currentUser = null;
+        state.currentUser = null;
         showPublic();
       }
     });
@@ -2486,7 +2380,7 @@ async function init() {
 
     // The public view is already rendered by loadPublicData(). Never replace a view the visitor opened
     // while start-up requests were pending (DEF-01); only restore a saved session.
-    if (session?.user && !currentUser) {
+    if (session?.user && !state.currentUser) {
       await loadSessionProfile(session.user);
     }
 
