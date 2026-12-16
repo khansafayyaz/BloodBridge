@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -84,6 +85,10 @@
         <details><summary>Can I update my availability?</summary><p>Yes. Donors can change their availability from their dashboard. Availability does not guarantee medical eligibility.</p></details>
       </div>
     </section>
+    <section class="section-wrap section-space" id="contact">
+      <div class="section-heading"><div><div class="eyebrow">GET IN TOUCH</div><h2>Questions?<br><em>We're listening.</em></h2></div><p>Send a message about the Blood Bridge demonstration platform. Do not include patient names, medical records or other sensitive information.</p></div>
+      <div class="panel"><form id="contact-form"><div class="form-grid"><div class="field"><label>Your name *</label><input name="name" required maxlength="80"></div><div class="field"><label>Email address *</label><input name="email" type="email" required maxlength="254"></div><div class="field full"><label>Subject *</label><input name="subject" required maxlength="120"></div><div class="field full"><label>Message *</label><textarea name="message" rows="4" minlength="10" maxlength="2000" required></textarea></div></div><button class="btn btn-primary" type="submit">Send message →</button><p class="panel-desc" id="contact-feedback"></p></form></div>
+    </section>
   </main>
 
   <section class="auth-shell hidden" id="auth-view">
@@ -101,10 +106,6 @@
     <div class="app-main"><header class="app-topbar"><button class="mobile-menu app-menu" id="app-menu">☰</button><div><span class="breadcrumb">WORKSPACE /</span> <b id="page-name">Dashboard</b></div><div class="topbar-right"><span class="top-date" id="today-date"></span><button class="notification-btn" id="notification-button" aria-label="Notifications">♧<i id="notification-count"></i></button><div class="user-chip"><span class="user-avatar" id="user-avatar">U</span><span><b id="user-name">User</b><small id="user-role">Member</small></span></div></div></header><div class="app-content" id="app-content"></div></div>
   </section>
 
-  <section class="section-wrap section-space" id="contact">
-    <div class="section-heading"><div><div class="eyebrow">GET IN TOUCH</div><h2>Questions?<br><em>We're listening.</em></h2></div><p>Send a message about the Blood Bridge demonstration platform. Do not include patient names, medical records or other sensitive information.</p></div>
-    <div class="panel"><form id="contact-form"><div class="form-grid"><div class="field"><label>Your name *</label><input name="name" required maxlength="80"></div><div class="field"><label>Email address *</label><input name="email" type="email" required maxlength="254"></div><div class="field full"><label>Subject *</label><input name="subject" required maxlength="120"></div><div class="field full"><label>Message *</label><textarea name="message" rows="4" minlength="10" maxlength="2000" required></textarea></div></div><button class="btn btn-primary" type="submit">Send message →</button><p class="panel-desc" id="contact-feedback"></p></form></div>
-  </section>
 
   <footer class="site-footer"><div class="section-wrap footer-main"><a class="brand brand-white" href="#top"><span class="brand-mark">♥</span><span>blood<span class="brand-light">bridge</span><small>CONNECTING LIVES</small></span></a><p>Connecting generous hearts with people who need a helping hand.</p><div class="footer-links"><a href="#how">How it works</a><a href="#about">About</a><a href="#faq">FAQs</a><a href="#contact">Contact</a></div></div><div class="section-wrap footer-bottom"><span>© 2026 Blood Bridge · Student project demonstration</span><span>Made with care <b>♥</b></span></div></footer>
 

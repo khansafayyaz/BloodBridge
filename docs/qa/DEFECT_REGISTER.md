@@ -18,8 +18,8 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Open | 15 |
-| Resolved | 2 |
+| Open | 13 |
+| Resolved | 4 |
 
 | Verification status | Count |
 |---|---|
@@ -32,8 +32,8 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | ID | Legacy | Module | Title | Severity | Priority | Verification | Status |
 |---|---|---|---|---|---|---|---|
 | [DEF-01](#def-01) | ST-06 / DEF-01 (SQE report) | Initialisation / Auth UI | Start-up race resets the view the user opened | High | P1 | Runtime-reproduced | Resolved (M4) |
-| [DEF-02](#def-02) | — | Layout | Contact section visible outside the public view | Medium | P2 | Runtime-reproduced | Open |
-| [DEF-03](#def-03) | — | Static assets | Missing favicon | Low | P4 | Runtime-reproduced | Open |
+| [DEF-02](#def-02) | — | Layout | Contact section visible outside the public view | Medium | P2 | Runtime-reproduced | Resolved (M4) |
+| [DEF-03](#def-03) | — | Static assets | Missing favicon | Low | P4 | Runtime-reproduced | Resolved (M4) |
 | [DEF-04](#def-04) | — | Test infrastructure | Automated tests not isolated or CI-ready | Medium | P1 | Code-confirmed | In progress |
 | [DEF-05](#def-05) | S-01 | Database | schema.sql cannot be re-run | Medium | P2 | Code-confirmed | Open |
 | [DEF-06](#def-06) | S-02 | Requests / Database | Request status transitions not enforced | Medium | P1 | Code-confirmed | Open |
@@ -93,7 +93,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Move #contact inside #public-view (or toggle it in setView). |
 | Regression Test | tests/e2e/test_regression_defects.py::test_def02_contact_hidden_outside_public_view |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-03
 
@@ -114,7 +114,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Add an SVG favicon and a <link rel=icon>. |
 | Regression Test | tests/e2e/test_regression_defects.py::test_def03_no_console_errors_on_load |
-| Resolution Status | Open |
+| Resolution Status | Resolved (M4) |
 
 ### DEF-04
 

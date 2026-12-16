@@ -46,7 +46,6 @@ def test_def01_invalid_login_error_visible_after_slow_startup(driver, base_url, 
     assert driver.find_element(By.ID, "auth-error").is_displayed()
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-02 open")
 def test_def02_contact_hidden_outside_public_view(driver, base_url):
     """DEF-02: the public contact section is not shown on the authentication view."""
     home = HomePage(driver, base_url).open()
@@ -54,7 +53,6 @@ def test_def02_contact_hidden_outside_public_view(driver, base_url):
     assert not home.is_displayed(By.ID, "contact")
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-03 open: missing favicon")
 def test_def03_no_console_errors_on_load(driver, base_url, control):
     """DEF-03: a clean page load produces no SEVERE browser console errors (e.g. missing favicon)."""
     HomePage(driver, base_url).open()
