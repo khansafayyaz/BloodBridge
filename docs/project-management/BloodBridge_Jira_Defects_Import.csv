@@ -83,7 +83,7 @@ h3. Regression test
 {{tests/e2e/test_regression_defects.py::test_def03_no_console_errors_on_load}}
 
 *Resolution status in repository:* Resolved (M4)"
-[DEF-04] Automated tests not isolated or CI-ready,Bug,High,In Progress,,Test infrastructure,bloodbridge,severity-medium,code-confirmed,DEF-04,"*Defect ID:* DEF-04
+[DEF-04] Automated tests not isolated or CI-ready,Bug,High,Done,Done,Test infrastructure,bloodbridge,severity-medium,code-confirmed,DEF-04,"*Defect ID:* DEF-04
 *Severity:* Medium    *Verification:* Code-confirmed
 
 h3. Description
@@ -102,7 +102,7 @@ h3. Actual result
 Required manual Live Server setup; test_invalid_login contacted production.
 
 h3. Evidence
-M0 analysis; M1 partially resolved (configurable URL, headless, live-backend gating)
+Isolated stack, readiness signal, page objects, reports and CI (GitHub Actions run 49886269110: 202 passed, 8 skipped for Edge unavailable)
 
 h3. Correction
 Isolated test backend, readiness detection, fixtures, page objects, reports, CI.
@@ -110,7 +110,7 @@ Isolated test backend, readiness detection, fixtures, page objects, reports, CI.
 h3. Regression test
 {{tests/ (whole suite runs in CI)}}
 
-*Resolution status in repository:* In progress"
+*Resolution status in repository:* Resolved (M3/M9)"
 [DEF-05] schema.sql cannot be re-run,Bug,Medium,Done,Done,Database,bloodbridge,severity-medium,runtime-reproduced,DEF-05,"*Defect ID:* DEF-05 (legacy: S-01)
 *Severity:* Medium    *Verification:* Runtime-reproduced
 

@@ -24,7 +24,7 @@ def directory_names(driver, app):
 
 
 def test_fr07_recent_donor_sees_interval_notice_and_is_hidden(driver, base_url, admin_sql):
-    """FR-07: a donor with a donation 10 days ago is told why they are hidden, and requesters cannot find them."""
+    """FR-07 / EX-01: a donor with a donation 10 days ago is told why they are hidden, and requesters cannot find them."""
     address, donor_id = donor(admin_sql, full_name="Recent Donor")
     admin_sql.execute("insert into public.donation_history (donor_id, donation_date, facility) values (%s, %s, 'Synthetic')",
                       (donor_id, dt.date.today() - dt.timedelta(days=10)))

@@ -35,7 +35,7 @@ def test_def16_double_submit_creates_one_request(driver, base_url, admin_sql, co
 
 @pytest.mark.fault_injection
 def test_def08_backend_error_is_reported(driver, base_url, admin_sql, control):
-    """DEF-08: when reloading data fails after an action, the user sees an error message."""
+    """DEF-08 / NFR-04: when reloading data fails after an action, the user sees an error message."""
     address, _ = new_user(admin_sql, "requester", city="Lahore")
     app = sign_in(driver, base_url, address)
     app.go("create")
@@ -58,7 +58,7 @@ def test_def10_help_link_shows_help(driver, base_url, admin_sql):
 
 
 def test_def20_contact_form_confirms_submission(driver, base_url, admin_sql):
-    """DEF-20: submitting the public contact form shows a confirmation and stores the message."""
+    """DEF-20 / IMP-07: submitting the public contact form shows a confirmation and stores the message."""
     from tests.support.pages import HomePage
 
     HomePage(driver, base_url).open().wait_ready()

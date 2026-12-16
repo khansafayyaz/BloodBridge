@@ -121,7 +121,7 @@ def test_request_needed_by_boundaries(driver, base_url, admin_sql, offset, valid
 
 
 def test_request_with_invalid_units_is_not_saved(driver, base_url, admin_sql):
-    """Negative: even if browser validation is bypassed, the client check blocks 11 units and nothing is saved."""
+    """NFR-04 / negative: even if browser validation is bypassed, the client check blocks 11 units and nothing is saved."""
     address, user_id = new_user(admin_sql, "requester", city="Lahore")
     app = sign_in(driver, base_url, address)
     app.go("create")

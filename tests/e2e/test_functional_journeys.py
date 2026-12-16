@@ -241,7 +241,7 @@ def test_password_reset_requires_matching_passwords(driver, base_url):
 
 @pytest.mark.security
 def test_admin_csv_export_neutralises_formulas(driver, base_url, admin_sql):
-    """DEF-12 end to end: a hospital name starting with '=' is exported as text."""
+    """DEF-12 / FR-13 end to end: a hospital name starting with '=' is exported as text."""
     admin, _ = new_user(admin_sql, "admin")
     _, requester_id = new_user(admin_sql, "requester")
     insert_request(admin_sql, requester_id, hospital='=HYPERLINK("http://example.test","x")')

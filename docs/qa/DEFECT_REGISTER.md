@@ -17,8 +17,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Resolution status | Count |
 |---|---|
 | Deferred | 1 |
-| In progress | 1 |
-| Resolved | 24 |
+| Resolved | 25 |
 
 | Verification status | Count |
 |---|---|
@@ -33,7 +32,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-01](#def-01) | ST-06 / DEF-01 (SQE report) | Initialisation / Auth UI | Start-up race resets the view the user opened | High | P1 | Runtime-reproduced | Resolved (M4) |
 | [DEF-02](#def-02) | — | Layout | Contact section visible outside the public view | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-03](#def-03) | — | Static assets | Missing favicon | Low | P4 | Runtime-reproduced | Resolved (M4) |
-| [DEF-04](#def-04) | — | Test infrastructure | Automated tests not isolated or CI-ready | Medium | P1 | Code-confirmed | In progress |
+| [DEF-04](#def-04) | — | Test infrastructure | Automated tests not isolated or CI-ready | Medium | P1 | Code-confirmed | Resolved (M3/M9) |
 | [DEF-05](#def-05) | S-01 | Database | schema.sql cannot be re-run | Medium | P2 | Runtime-reproduced | Resolved (M4) |
 | [DEF-06](#def-06) | S-02 | Requests / Database | Request status transitions not enforced | Medium | P1 | Runtime-reproduced | Resolved (M4) |
 | [DEF-07](#def-07) | S-03 | Auth / Profiles | Fallback profile insert violates blood-group check | Low | P3 | Runtime-reproduced | Resolved (M4) |
@@ -137,11 +136,11 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Actual Result | Required manual Live Server setup; test_invalid_login contacted production. |
 | Severity | Medium |
 | Priority | P1 |
-| Evidence | M0 analysis; M1 partially resolved (configurable URL, headless, live-backend gating) |
+| Evidence | Isolated stack, readiness signal, page objects, reports and CI (GitHub Actions run 49886269110: 202 passed, 8 skipped for Edge unavailable) |
 | Verification Status | Code-confirmed |
 | Proposed Correction | Isolated test backend, readiness detection, fixtures, page objects, reports, CI. |
 | Regression Test | tests/ (whole suite runs in CI) |
-| Resolution Status | In progress |
+| Resolution Status | Resolved (M3/M9) |
 
 ### DEF-05
 
