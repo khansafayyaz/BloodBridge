@@ -8,14 +8,14 @@ import { state } from '../core/state.js';
 
 /* ---- Public Homepage ---- */
 export function updatePublicStats() {
-  $('#stat-donors').textContent =
-    Number(state.publicStats.donor_count || 0).toLocaleString();
+  const stats = state.publicStats;
+  const show = (id, value) => {
+    $(id).textContent = stats ? Number(value || 0).toLocaleString() : '—';
+  };
 
-  $('#stat-requests').textContent =
-    Number(state.publicStats.request_count || 0).toLocaleString();
-
-  $('#stat-fulfilled').textContent =
-    Number(state.publicStats.fulfilled_count || 0).toLocaleString();
+  show('#stat-donors', stats?.donor_count);
+  show('#stat-requests', stats?.request_count);
+  show('#stat-fulfilled', stats?.fulfilled_count);
 
   $('#public-blood-groups').innerHTML = bloodGroups.map(group =>
     `<button class="blood-type" data-public-group="${group}">

@@ -52,3 +52,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 @media(max-width:400px){.brand small{display:none}.header-actions .btn{padding:9px 9px;font-size:10px}}
 /* Card footer helper text uses body size, not heading size, on narrow screens. */
 .card-bottom .panel-desc{font-size:12px;margin:0}
+/* WCAG 2.5.8: standalone text links and link-style buttons get at least a 24 px hit area. */
+.main-nav a,.footer-links a,.text-link,.sidebar-help a,.panel-heading button,.back-home,.auth-switch button,.panel [data-add-donation]{min-height:24px;display:inline-flex;align-items:center}
+/* Donation interval setting: compact inline form. */
+#interval-form{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#interval-form label{font-size:12px;font-weight:700;color:var(--navy)}
+#interval-form input{max-width:110px}
+#interval-form button{width:auto;flex:0 0 auto}

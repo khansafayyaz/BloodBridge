@@ -82,3 +82,22 @@ def test_def21_sign_out_reachable_on_short_screens(driver, base_url, admin_sql):
     wait(driver).until(lambda d: d.find_element(By.ID, "public-view").is_displayed())
     assert not driver.find_element(By.ID, "app-view").is_displayed()
     assert home is not None
+
+
+@pytest.mark.fault_injection
+def test_public_statistics_not_shown_as_zero_when_unavailable(driver, base_url, control):
+    """No fabricated figures: if the statistics service fails, the counters show '—' instead of 0."""
+    from tests.support.pages import HomePage
+
+    control.faults([{"path_prefix": "/rest/v1/rpc/public_stats", "status": 500, "times": 5}])
+    HomePage(driver, base_url).open().wait_ready()
+    assert [driver.find_element(By.ID, i).text for i in ("stat-donors", "stat-requests", "stat-fulfilled")] == ["—"] * 3
+
+
+def test_public_statistics_show_real_counts(driver, base_url, admin_sql):
+    from tests.support.pages import HomePage
+
+    new_user(admin_sql, "donor", blood_group="A+", verified=True)
+    new_user(admin_sql, "donor", blood_group="B+", verified=False)
+    HomePage(driver, base_url).open().wait_ready()
+    assert driver.find_element(By.ID, "stat-donors").text == "1"

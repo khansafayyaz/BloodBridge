@@ -11,18 +11,18 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Critical | 0 |
 | High | 1 |
 | Medium | 17 |
-| Low | 7 |
-| **Total** | **25** |
+| Low | 8 |
+| **Total** | **26** |
 
 | Resolution status | Count |
 |---|---|
 | Deferred | 1 |
 | In progress | 1 |
-| Resolved | 23 |
+| Resolved | 24 |
 
 | Verification status | Count |
 |---|---|
-| Code-confirmed | 2 |
+| Code-confirmed | 3 |
 | Runtime-reproduced | 22 |
 | Suspected | 1 |
 
@@ -55,6 +55,7 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | [DEF-23](#def-23) | — | Layout | Public site header shown inside the signed-in workspace | Medium | P2 | Runtime-reproduced | Resolved (M7) |
 | [DEF-24](#def-24) | — | Accessibility | Keyboard focus indicator nearly invisible on form fields | Medium | P2 | Runtime-reproduced | Resolved (M7) |
 | [DEF-25](#def-25) | — | Accessibility | Text contrast below WCAG AA | Medium | P2 | Runtime-reproduced | Resolved (M7) |
+| [DEF-26](#def-26) | — | Public homepage | Unknown statistics displayed as 0 | Low | P3 | Code-confirmed | Resolved (M7) |
 
 ## Details
 
@@ -574,11 +575,32 @@ Verification status: **Runtime-reproduced** (observed by executing the applicati
 | Code Location | web/css/styles.css colour declarations |
 | Reproduction Steps | Measure rendered text contrast on the public page and admin workspace. |
 | Expected Result | Normal text >= 4.5:1, large text >= 3:1. |
-| Actual Result | 42 failing text elements on the public page and about 80 in the admin workspace. |
+| Actual Result | 42 failing text elements on the public page and 80 in the admin workspace (4 pages). |
 | Severity | Medium |
 | Priority | P2 |
 | Evidence | Rendered-contrast check (CONTRAST_JS) per text element; test_def25 failed at 390/1440 px |
 | Verification Status | Runtime-reproduced |
 | Proposed Correction | Accessible --muted token and darker text colours; restructured chart labels |
 | Regression Test | tests/e2e/test_accessibility_ui.py::test_def25_public_text_contrast_meets_wcag_aa |
+| Resolution Status | Resolved (M7) |
+
+### DEF-26
+
+**Unknown statistics displayed as 0**
+
+| Field | Value |
+|---|---|
+| Legacy ID | — |
+| Module | Public homepage |
+| Description | The stats band starts at 0 and updatePublicStats() renders 0 when the statistics RPC fails, presenting an unknown figure as 'no donors / no requests'. |
+| Code Location | web/index.html stats band; features/public.js updatePublicStats() |
+| Reproduction Steps | Load the homepage while the statistics RPC fails or is slow. |
+| Expected Result | A neutral placeholder until real counts arrive. |
+| Actual Result | '0 Registered donors' etc. |
+| Severity | Low |
+| Priority | P3 |
+| Evidence | Code reading during the UI audit (initial markup and renderer); not executed before the fix |
+| Verification Status | Code-confirmed |
+| Proposed Correction | publicStats is null until loaded; counters show '—'. |
+| Regression Test | tests/e2e/test_regression_frontend.py::test_public_statistics_not_shown_as_zero_when_unavailable |
 | Resolution Status | Resolved (M7) |

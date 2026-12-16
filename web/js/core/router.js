@@ -18,7 +18,7 @@ export function renderSidebar() {
       ['profile', '♙', 'My profile'],
       ['requests', '✚', 'Blood requests'],
       ['history', '◷', 'Donation history'],
-      ['notifications', '♧', 'Notifications']
+      ['notifications', '✉', 'Notifications']
     ],
 
     requester: [
@@ -26,7 +26,7 @@ export function renderSidebar() {
       ['find', '⌕', 'Find donors'],
       ['create', '＋', 'Create request'],
       ['myrequests', '▤', 'My requests'],
-      ['notifications', '♧', 'Notifications'],
+      ['notifications', '✉', 'Notifications'],
       ['profile', '♙', 'My profile']
     ],
 
@@ -35,7 +35,7 @@ export function renderSidebar() {
       ['users', '♙', 'User management'],
       ['requests', '✚', 'Request management'],
       ['analytics', '▥', 'Analytics'],
-      ['notifications', '♧', 'Notifications']
+      ['notifications', '✉', 'Notifications']
     ]
   };
 
@@ -44,7 +44,7 @@ export function renderSidebar() {
       .map(([key, icon, label]) => `
         <button data-page="${key}" class="${state.activePage === key ? 'active' : ''}"
           ${state.activePage === key ? 'aria-current="page"' : ''}>
-          <span>${icon}</span>${label}
+          <span aria-hidden="true">${icon}</span>${label}
         </button>
       `).join('');
 

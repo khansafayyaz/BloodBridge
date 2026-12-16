@@ -48,7 +48,7 @@ export function renderDashboard() {
           `
             <p class="panel-desc">Control whether requesters can discover your donor profile.</p>
             <div class="toggle-row">
-              <span>Show me as available</span>
+              <label for="availability-toggle">Show me as available</label>
               <input class="switch" type="checkbox" id="availability-toggle"
                 ${state.currentUser.availability ? 'checked' : ''}>
             </div>

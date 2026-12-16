@@ -20,5 +20,6 @@ export const state = {
   activePage: 'dashboard',
   selectedRole: 'donor',
   cache: emptyCache(),
-  publicStats: { donor_count: 0, request_count: 0, fulfilled_count: 0 }
+  // null until the statistics RPC answers: an unknown figure is never shown as 0.
+  publicStats: null
 };
