@@ -1141,10 +1141,12 @@ function renderDonorResults() {
         <p>⌖ ${esc(profile.area ? profile.area + ', ' : '')}${esc(profile.city)} · Reviewed profile</p>
         <div class="card-bottom">
           <span class="panel-desc">Potential donor connection</span>
-          <button class="mini-btn primary" data-contact="${esc(profile.id)}"
-            ${!profile.availability ? 'disabled' : ''}>
-            Send request
-          </button>
+          ${openDirectRequestTo(profile.id)
+            ? '<span class="status accepted">Request sent</span>'
+            : `<button class="mini-btn primary" data-contact="${esc(profile.id)}"
+                ${!profile.availability ? 'disabled' : ''}>
+                Send request
+              </button>`}
         </div>
       </article>
     `).join('')
@@ -1564,17 +1566,7 @@ function renderAdminRequestTable() {
               <td>${badge(request.status)}</td>
               <td>
                 <div class="inline-actions">
-                  <button class="mini-btn"
-                    data-set-status="${esc(request.id)}"
-                    data-status="contacted">Contacted</button>
-
-                  <button class="mini-btn primary"
-                    data-set-status="${esc(request.id)}"
-                    data-status="fulfilled">Fulfilled</button>
-
-                  <button class="mini-btn danger"
-                    data-set-status="${esc(request.id)}"
-                    data-status="cancelled">Cancel</button>
+                  ${statusActions(request)}
                 </div>
               </td>
             </tr>
@@ -1583,6 +1575,43 @@ function renderAdminRequestTable() {
         </tbody>
       </table>
     </div>`;
+}
+
+/* ================= REQUEST STATUS RULES ================= */
+
+// FR-10: pending -> contacted | fulfilled | cancelled; contacted -> fulfilled | cancelled; terminal otherwise.
+const STATUS_TRANSITIONS = {
+  pending: ['contacted', 'fulfilled', 'cancelled'],
+  contacted: ['fulfilled', 'cancelled'],
+  fulfilled: [],
+  cancelled: []
+};
+
+const STATUS_ACTION_LABELS = {
+  contacted: ['Contacted', ''],
+  fulfilled: ['Fulfilled', 'primary'],
+  cancelled: ['Cancel', 'danger']
+};
+
+function allowedTransitions(status) {
+  return STATUS_TRANSITIONS[status] || [];
+}
+
+function statusActions(request) {
+  const next = allowedTransitions(request.status);
+  if (!next.length) return '<span class="panel-desc">Closed</span>';
+  return next.map(status => {
+    const [label, tone] = STATUS_ACTION_LABELS[status];
+    return `<button class="mini-btn ${tone}" data-set-status="${esc(request.id)}" data-status="${status}">${label}</button>`;
+  }).join('');
+}
+
+function openDirectRequestTo(donorId) {
+  return cache.requests.some(request =>
+    request.requester_id === currentUser?.id &&
+    request.target_donor_id === donorId &&
+    allowedTransitions(request.status).length > 0
+  );
 }
 
 /* ================= ANALYTICS ================= */
@@ -1744,7 +1773,11 @@ async function sendDonorRequest(donorId) {
     });
 
   if (error) {
-    fail(error);
+    if (error.code === '23505') {
+      toast('You already have an open request with this donor.', 'error');
+    } else {
+      fail(error);
+    }
     return;
   }
 
