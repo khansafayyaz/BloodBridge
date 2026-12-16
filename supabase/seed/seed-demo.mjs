@@ -6,7 +6,6 @@ const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
 const password=process.env.DEMO_PASSWORD || 'Demo@12345';
 if(!url||!serviceKey){console.error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in your local .env file.');process.exit(1);}
 const admin=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
-const groups=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
 const donors=[
  ['Amina Shah','A+','Lahore','Gulberg'],['Hamza Ali','O+','Lahore','Johar Town'],['Sara Ahmed','B+','Lahore','DHA'],['Usman Raza','O-','Lahore','Model Town'],['Hira Malik','AB+','Lahore','Wapda Town'],['Bilal Khan','A-','Lahore','Garden Town'],
  ['Zoya Iqbal','B-','Islamabad','F-10'],['Daniyal Noor','O+','Islamabad','G-11'],['Maham Tariq','AB-','Islamabad','Blue Area'],['Ahmed Saeed','A+','Rawalpindi','Satellite Town'],['Fatima Aslam','O+','Rawalpindi','Bahria Town'],['Rayan Sheikh','B+','Rawalpindi','Saddar'],
