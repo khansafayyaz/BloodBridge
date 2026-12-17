@@ -1,4 +1,10 @@
-# Development and test dependencies (Python >= 3.10).
+# Development and test dependencies (Python >= 3.11).
 # Install into a virtual environment:  python -m pip install -r requirements-dev.txt
 pytest==9.2.0
+pytest-html==4.2.0
 selenium==4.55.0
+requests==2.34.2
+psycopg[binary]==3.3.10
+# Local PostgreSQL for the mocked Supabase backend used by the Selenium/API/DB tests
+# (not needed when BLOODBRIDGE_TEST_DATABASE_URL points to a local PostgreSQL server).
+pgserver==0.1.4

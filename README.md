@@ -1,98 +1,118 @@
-# Blood Bridge — Supabase-backed academic demo
+# Blood Bridge
 
-**Stack:** HTML, CSS, vanilla JavaScript (ES modules), Supabase Auth + PostgreSQL + Row Level Security.
-**Testing:** Python, pytest and Selenium.
+**A donor–requester coordination platform, built as a university Software Quality Engineering (SQE) project.**
 
-This project continues the original Blood Bridge design and adds a shared database/authentication layer. It is intended for a university demonstration using fictional records. It is not a clinical service and must not be used to decide blood compatibility, donor eligibility, transfusion timing or treatment.
+Lahore Garrison University, Department of Software Engineering, Software Quality Engineering.
+Academic demonstration only. Blood Bridge is **not** a clinical service and must not be used to decide blood
+compatibility, donor eligibility, transfusion timing or treatment. Use fictional data only.
 
-## Repository layout
+| | |
+|---|---|
+| Frontend | HTML5, CSS3, vanilla JavaScript (native ES modules, no build step) |
+| Backend | Supabase Auth, PostgreSQL, Row Level Security, SQL functions and triggers |
+| Testing | Python · pytest · Selenium · requests · Postman/Newman · `node:test` (unit) · ESLint · Ruff |
+| Project tracking | Jira (defect import CSV), ClickUp (project plan CSV) |
+| Hosting | Static hosting on Netlify or Vercel (publishes `web/` only) |
+
+## Problem and objectives
+
+Families searching for blood donors rely on social media and phone calls; donors are not tracked consistently, and it
+is hard to know who is available with a matching blood group (approved proposal, §2). Blood Bridge aims to:
+
+1. Help requesters find reviewed, available donors by blood group and area without exposing donor contact details.
+2. Let donors respond to matching requests and manage availability, profile and donation history.
+3. Give administrators oversight: donor review, request outcomes, analytics and reports.
+4. Restrict data access by role at the database level.
+5. Deliver a tested prototype with manual and automated testing (the SQE objective of this repository).
+
+## Implemented features
+
+**Public site:** landing page, How it works, blood groups, aggregate statistics (shown as "—" when unavailable), a
+privacy-safe public request preview, FAQ, and a contact form.
+
+**Authentication:** donor/requester signup (consent recorded), login with a generic error message, logout, forgot
+and reset password. Admin accounts cannot be self-registered.
+
+**Donor:** dashboard, availability switch, matching requests (same group and city, or addressed to the donor),
+responding, donation history, profile editing, profile deactivation, notifications. Donors see a notice while their
+last recorded donation is inside the configurable donation interval (a preliminary platform filter, not a medical
+rule).
+
+**Requester:** reviewed-donor directory with filters (no phone numbers), direct donor requests (one open request per
+donor), general requests (1–10 units), tracking, donor contact shown only after that donor responds, marking a
+request fulfilled or cancelled.
+
+**Admin:** overview, verification queue, user management (review, disable/enable accounts), request management with
+only valid status transitions, analytics, donation-interval setting, and a CSV report with formula-injection
+protection.
+
+**Database rules:** RLS on every table; privacy-preserving RPCs; triggers for notifications, status transitions,
+request ownership and duplicate prevention; donor age 18–65; one donor per normalised phone number.
+
+**Not implemented (needs an instructor/product decision):** the blood-stock module from the original proposal
+(FR-08 stock records, FR-09 stock-based fulfilment, FR-11 low-stock alerts) and admin account *creation* (FR-15 part).
+See `docs/qa/REQUIREMENTS_GAP_ANALYSIS.md`.
+
+## Architecture
 
 ```
-BloodBridge/
-├── web/                      # Deployable static website (the ONLY published folder)
-│   ├── index.html
-│   ├── css/styles.css
-│   └── js/
-│       ├── app.js            # application script
-│       └── config.js         # Supabase URL + anon/publishable key (browser-visible)
-├── supabase/
-│   ├── schema.sql            # database schema, RLS policies, RPCs and triggers
-│   └── seed/seed-demo.mjs    # local-only demo data seeder (uses service-role key)
-├── tests/
-│   ├── conftest.py           # pytest command-line options
-│   └── e2e/                  # Selenium end-to-end tests
-├── docs/
-│   ├── academic/             # proposal and SQE report
-│   ├── qa/                   # baseline assessment, restructuring notes, test cases
-│   └── project-management/   # ClickUp export
-├── package.json / package-lock.json   # Node tooling for the seeder
-├── requirements-dev.txt      # Python test dependencies
-├── pytest.ini
-├── netlify.toml / vercel.json
-├── .env.example              # template for the seeder's local .env
-└── AGENTS.md                 # engineering rules for this project
+Browser ── web/index.html + css/styles.css + js/main.js (ES modules) + js/vendor/supabase.js (pinned 2.120.1)
+   │          core/  supabase client · state · ui · views · data · components · router · events
+   │          features/ auth · public · dashboard · account · donor · requester · admin · actions
+   │          lib/   pure rules: format · validation · request-rules · profile · csv   (unit-tested)
+   ▼
+Supabase ── Auth (auth.users) ──trigger──► public.profiles
+            PostgREST + RLS: profiles, blood_requests, request_responses, donation_history, notifications,
+                             contact_messages, app_settings
+            RPCs: public_stats, get_public_requests, get_donor_directory, get_donor_requests,
+                  respond_to_request, get_request_donor_contacts, my_donation_status
 ```
 
-## What's implemented
+## Repository structure
 
-### Public website
-- Responsive landing page, navigation, hero, about, How It Works, eight blood groups, public request preview, FAQs and contact form.
-- Public statistics are returned as aggregate counts only.
-- Public request previews omit requester phone numbers and private notes.
-
-### Authentication
-- Donor and requester registration with role metadata.
-- Supabase email/password login and logout.
-- Email verification through Supabase Auth settings.
-- Forgot-password email and password reset flow.
-- Passwords are managed by Supabase Auth; they are never stored in the `profiles` table.
-
-### Donor workspace
-- Profile and availability settings.
-- Matching open requests by blood group/city, plus requests targeted to that donor.
-- Respond to a request; duplicate responses are prevented by a database unique constraint.
-- Donation history records.
-- Notifications triggered by new matching requests.
-
-### Requester workspace
-- Search reviewed donors by blood group, city, area and availability.
-- Create requests, including a direct connection request to a donor.
-- Track request statuses and donor responses.
-- Donor phone details are returned only after that donor responds to the request. Donors receive a limited request view that excludes requester contact details and private notes.
-- Mark requests fulfilled or cancelled.
-
-### Admin workspace
-- User listing and donor-profile review flag.
-- Request management and status updates.
-- Analytics based on database records and CSV request-report export.
-- Admin role is assigned manually in Supabase or by the local demo seeder; public signup cannot create an admin.
-
-### Security foundations
-- Supabase-managed authentication.
-- PostgreSQL Row Level Security policies for profiles, requests, responses, donations, notifications and contact messages.
-- A minimal donor-directory RPC avoids exposing donor phone numbers in search.
-- A public request RPC returns a privacy-safe preview only.
-- Database triggers create request/response/status notifications.
-- The service-role key is used only by the local seed script, never by browser code.
-- Only `web/` is deployed; tests, schema, seed script and documentation are not published.
+```
+web/                         Deployable static site (the ONLY published folder)
+  index.html  favicon.svg  css/styles.css
+  js/main.js  js/core/*  js/features/*  js/lib/*  js/config.js  js/vendor/ (supabase.js + licence + SHA-256)
+supabase/
+  schema.sql                 Base schema (re-runnable)
+  migrations/                Versioned migrations, applied after schema.sql in name order
+  seed/seed-demo.mjs         Local-only fictional demo data (service-role key)
+  admin/set-user-password.mjs  Local-only secure password reset for an existing user
+tests/
+  support/                   Isolated test stack: PostgreSQL, Supabase-compatible gateway, web server, page objects
+  unit/  db/  api/  e2e/     node:test unit · database · API (TC07–TC13) · Selenium end-to-end
+postman/                     Postman collection + environment template (TC07–TC13)
+tools/                       QA tooling (defect register, Jira export, RTM update, UI audit, Postman runner, vendoring)
+docs/
+  academic/                  Original proposal and SQE report (unchanged)
+  qa/                        Baseline, restructuring, gap analysis, defect register, RTM, strategy, testing guide,
+                             security assessment, UI/UX assessment, final quality assessment, screenshots
+  project-management/        ClickUp plan (original + updated), Jira defect import CSV
+.github/workflows/quality.yml  CI: lint, unit, dependency checks, DB/API/E2E tests, Postman
+```
 
 ## Prerequisites
 
 | Tool | Version | Needed for |
 |---|---|---|
 | A modern browser (Chrome/Edge) | current | running the site |
-| Python | 3.10 or newer | local static server and automated tests |
-| Google Chrome | current | Selenium tests (driver is downloaded automatically by Selenium Manager) |
-| Node.js | 22 or newer | demo data seeder only (`@supabase/supabase-js` 2.120 requires Node 22) |
+| Python | 3.11 or newer | automated tests, local static server |
+| Node.js | 22 or newer | ESLint, unit tests, vendoring, demo seeder (`@supabase/supabase-js` 2.120 requires Node 22) |
+| Google Chrome | current | Selenium tests (driver downloaded automatically) |
 
 ## 1. Create your Supabase project
 
 1. Create a project at [Supabase](https://supabase.com/).
 2. Open **Project Settings → API** (or **Connect**) and copy the project URL and `anon` / publishable key.
-3. Open **SQL Editor → New query**.
-4. Paste the complete contents of `supabase/schema.sql` and run it. The script is intended for a fresh project (re-running it fails on the existing enum types).
-5. In **Authentication → URL Configuration**, set your local Site URL (see [Supabase redirect URLs](#supabase-redirect-urls)) and add your eventual deployed URL to the Redirect URLs list.
-6. In **Authentication → Providers → Email**, keep email/password enabled. For a presentation, you may temporarily disable email confirmation in the Supabase project if you want immediate demo signups; otherwise users must verify their email. Re-enable/secure email delivery before any real use.
+3. Open **SQL Editor → New query**, run the complete contents of `supabase/schema.sql`, then each file in
+   `supabase/migrations/` in name order. Read `docs/qa/SECURITY_ASSESSMENT.md` §4 before migrating an existing
+   database.
+4. In **Authentication → URL Configuration**, set your local Site URL (see [Supabase redirect URLs](#supabase-redirect-urls))
+   and add your deployed URL to the Redirect URLs list.
+5. In **Authentication → Providers → Email**, keep email/password enabled. For a presentation you may temporarily
+   disable e-mail confirmation in the project; otherwise users must verify their e-mail. Re-enable or secure e-mail
+   delivery before any real use.
 
 ## 2. Connect the frontend
 
@@ -103,12 +123,12 @@ window.BLOOD_BRIDGE_SUPABASE_URL = 'https://YOUR-PROJECT-REF.supabase.co';
 window.BLOOD_BRIDGE_SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY';
 ```
 
-Never paste the `service_role` key into `config.js`, `app.js`, HTML, GitHub or any browser-visible file.
+Never paste the `service_role` key into `config.js`, JavaScript, HTML, GitHub or any browser-visible file.
 
 ## 3. Create the first administrator
 
-1. Run the website and create a normal requester account using the email address you want to use as the project administrator.
-2. In Supabase **SQL Editor**, run this query after replacing the email:
+1. Run the website and create a normal requester account with the e-mail address you want to use as administrator.
+2. In the Supabase **SQL Editor**, run this query after replacing the e-mail:
 
 ```sql
 update public.profiles
@@ -116,55 +136,43 @@ set role = 'admin', verified = true
 where id = (select id from auth.users where email = 'your-admin-email@example.com');
 ```
 
-3. Sign out and sign in again. The account will open the admin workspace.
+3. Sign out and sign in again. The account opens the admin workspace.
 
-Admin role assignment is deliberately manual. A visitor cannot select `admin` during public signup.
+Admin role assignment is deliberately manual; a visitor cannot select `admin` during signup. **If an admin account
+was created directly with SQL and cannot sign in**, follow `docs/ADMIN_ACCOUNT_RECOVERY.md` (read-only diagnosis and
+supported password recovery; never an authentication bypass).
 
 ## 4. Run the website locally
 
-Serve the `web/` folder over HTTP. Do not open the HTML as a `file://` URL because browser ES modules and Supabase auth redirects need an HTTP origin.
-
-**Option A — Python (no extra tools):** from the repository root run
+Serve the `web/` folder over HTTP. Opening the file directly (`file://`) does not work with ES modules and Supabase
+auth redirects.
 
 ```bash
 python -m http.server 5500 --bind 127.0.0.1 --directory web
 ```
 
-then open <http://127.0.0.1:5500/>.
-
-**Option B — VS Code Live Server:** right-click `web/index.html` and choose **Open with Live Server**. If the workspace is the repository root, the page opens at `http://127.0.0.1:5500/web/index.html`.
+Then open <http://127.0.0.1:5500/>. Alternatively, use VS Code Live Server on `web/index.html`; with the repository
+root as the workspace, the URL is `http://127.0.0.1:5500/web/index.html`.
 
 ### Supabase redirect URLs
 
-Sign-up confirmation and password-reset links return to the exact page URL the app was opened from (`origin + path`). Add every local URL you use to **Authentication → URL Configuration → Redirect URLs** in the Supabase dashboard, for example:
+Sign-up confirmation and password-reset links return to the exact page URL the app was opened from. Add each local
+URL you use to **Authentication → URL Configuration → Redirect URLs**, for example `http://127.0.0.1:5500/` or
+`http://127.0.0.1:5500/web/index.html`. The old `…/Blood_Bridge/index.html` path no longer exists.
 
-- `http://127.0.0.1:5500/` (Option A)
-- `http://127.0.0.1:5500/web/index.html` (Option B with the repository root as the workspace)
+## 5. Load fictional demo data (optional)
 
-Before this restructuring the Live Server URL was `http://127.0.0.1:5500/Blood_Bridge/index.html`; that path no longer exists. Deployed URLs are unchanged because the site is still served from the domain root.
-
-## 5. Load fictional demo data
-
-The seed script creates/reuses:
-- 20 fictional donors across Lahore, Islamabad, Rawalpindi, Karachi, Faisalabad, Multan and Peshawar.
-- 4 fictional requester accounts.
-- 1 demo administrator account.
-- 6 fictional blood requests with varied statuses and urgency.
-- Example donor responses and donation history.
-
-The script uses Supabase's **service role key**, so run it only on your own computer and only against a project you own. It is not included in the deployed website.
-
-1. Install Node.js 22 or newer.
-2. In the repository root, copy `.env.example` to `.env`.
-3. Put your Supabase URL and `service_role` key in `.env`. You can also change `DEMO_PASSWORD`.
-4. From the repository root, run:
+The seed script creates or reuses 20 fictional donors in seven cities, 4 requesters, 1 demo administrator,
+6 fictional requests, and example responses and donation history. It uses the **service-role key**, so run it only on
+your own computer and only against a project you own.
 
 ```bash
+cp .env.example .env      # then set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (never commit .env)
 npm ci
 npm run seed:demo
 ```
 
-Demo sign-in credentials (unless you changed `DEMO_PASSWORD`):
+Demo sign-in credentials, unless you changed `DEMO_PASSWORD`:
 
 | Role | Email | Password |
 |---|---|---|
@@ -172,78 +180,109 @@ Demo sign-in credentials (unless you changed `DEMO_PASSWORD`):
 | Requester | `demo.requester01@bloodbridge.demo` | `Demo@12345` |
 | Donor | `demo.donor01@bloodbridge.demo` | `Demo@12345` |
 
-All names, accounts, hospitals, contact numbers and histories created by the seed script are fictional. The script replaces demo requests, donation-history rows and notifications for its demo accounts when run again; it does not delete other users' accounts. It resets the demo accounts to the password configured in `DEMO_PASSWORD`.
+All seeded data is fictional. Re-running the script replaces the demo accounts' requests, history and notifications,
+and resets their passwords to `DEMO_PASSWORD`.
 
-## 6. Run the automated tests
+## 6. Automated testing
+
+All automated tests run against an **isolated local stack**: a throw-away PostgreSQL database with this schema, and
+a Supabase-compatible test gateway. They never contact the Supabase project in `web/js/config.js`. Full details:
+`docs/qa/TESTING_GUIDE.md`.
 
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
+python -m venv .venv && .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
+npm ci
 
-# in a second terminal, serve the site (see section 4)
-python -m http.server 5500 --bind 127.0.0.1 --directory web
-
-python -m pytest                # headed Chrome
-python -m pytest --headless     # headless Chrome
+npm run lint                       # ESLint
+npm run test:unit                  # JavaScript unit tests (npm run test:coverage for coverage)
+python -m pytest --headless        # database, API and Selenium end-to-end tests
+python tools/qa/run_postman_local.py   # Postman collection via Newman (local stack)
 ```
 
-| Setting | Default | Purpose |
+Reports: `reports/report.html` (HTML, with screenshots and console logs for failures), `reports/junit.xml`, and
+`reports/postman/`.
+
+| Suite | Location | Techniques |
 |---|---|---|
-| `BLOODBRIDGE_BASE_URL` | `http://127.0.0.1:5500/` | URL where `web/` is served (e.g. `http://127.0.0.1:5500/web/index.html` for Live Server) |
-| `BLOODBRIDGE_HEADLESS` / `--headless` | off | Run Chrome without a window |
-| `BLOODBRIDGE_ALLOW_LIVE_BACKEND` | off | Run tests marked `live_backend` (real Supabase auth requests) |
+| Unit (JavaScript) | `tests/unit` | EP, BVA, decision tables, state transition table |
+| Database integration | `tests/db` | RLS decision tables, state transitions, BVA/EP on constraints, idempotency |
+| API (TC07–TC13) | `tests/api`, `postman/` | functional, negative, security |
+| End-to-end (Selenium) | `tests/e2e` | functional journeys, regression per defect, EP/BVA through forms, role/page decision table, accessibility, compatibility (Chrome/Edge, 360–1440 px), fault injection, basic performance |
 
-By default the test browser cannot reach `*.supabase.co`, and tests marked `live_backend` (currently `test_invalid_login`) are skipped, so the suite never touches the Supabase project in `web/js/config.js`. Only set `BLOODBRIDGE_ALLOW_LIVE_BACKEND=1` when `config.js` points to an isolated test project containing synthetic data.
+What is real and what is emulated: PostgreSQL, RLS, triggers and functions are real. Supabase Auth and the PostgREST
+HTTP layer are emulated by `tests/support/gateway.py`. Running the Postman collection against a dedicated hosted test
+project is documented as a manual step (`postman/README.md`).
 
-Known issue: `test_invalid_login` fails against a live backend because of defect DEF-01 (an application start-up race). See `docs/qa/BASELINE_ASSESSMENT.md`.
+## 7. Continuous integration
 
-## 7. Deploy
+`.github/workflows/quality.yml` runs on pushes and pull requests:
+- ESLint, unit tests with coverage, a check that the vendored supabase-js matches the lockfile, `npm audit`, Ruff;
+- then all pytest suites against a PostgreSQL 16 service container, and the Postman collection via Newman.
 
-This is a static website; no build step is required. Both hosting configurations publish **only** the `web/` folder.
+Reports are uploaded as artifacts. CI needs no secrets and never connects to Supabase.
 
-### Netlify
-1. Push the repository to Git (do not commit `.env`).
-2. In Netlify, choose **Add new site → Import an existing project** and select the repository.
-3. Leave the **Base directory** empty (repository root) and the build command empty. `netlify.toml` sets the publish directory to `web`.
-4. Add the deployed domain to Supabase **Authentication → URL Configuration → Redirect URLs**.
-5. Test signup, email verification, password reset and role redirects on the deployed domain.
+## 8. Deploy
 
-### Vercel
-1. Import the repository into Vercel.
-2. Keep the **Root Directory** as the repository root. `vercel.json` selects the "Other" framework preset, skips the install step and serves `web/` as the output directory.
-3. Deploy, then add the deployed domain to Supabase Auth redirect URLs.
+This is a static website with no build step. Both hosting configurations publish **only** `web/` and send security
+headers (CSP, HSTS, X-Frame-Options and others).
 
-If an existing Netlify/Vercel site was configured with `Blood_Bridge` as its base/root directory, change it to the repository root before deploying this version.
+- **Netlify:** import the repository, leave **Base directory** and the build command empty; `netlify.toml` publishes
+  `web`.
+- **Vercel:** keep the **Root Directory** as the repository root; `vercel.json` selects "Other", skips installation
+  and serves `web/`.
 
-The browser config file contains only the public anon/publishable key. This is expected for Supabase when RLS is correctly configured. The service-role key must remain private.
+Add the deployed domain to the Supabase Auth Redirect URLs. If an existing site was configured with `Blood_Bridge` as
+its base or root directory, change it to the repository root. The browser config contains only the public anon key,
+which is expected for Supabase when RLS is configured; the service-role key must stay private.
 
-## 8. Demonstration test plan
+## 9. Demonstration test plan (manual)
 
-- [ ] Sign up as a donor; verify email if confirmation is enabled; log in.
+- [ ] Sign up as a donor; verify e-mail if confirmation is enabled; log in.
 - [ ] Change donor availability and confirm the donor search reflects it.
 - [ ] Sign up as a requester and search for a reviewed donor using blood group/city filters.
 - [ ] Send a direct donor request; log in as that donor and respond.
-- [ ] Return to requester account and confirm the response and donor contact details appear only after the donor responds.
+- [ ] Return to the requester account and confirm the response, and that donor contact details appear only after the donor responds.
 - [ ] Create a general blood request and confirm matching donor notifications.
 - [ ] Change request status and confirm the requester sees the updated status/notification.
-- [ ] Add a donation history entry as a donor.
-- [ ] Log in as admin; verify an unreviewed donor and manage request statuses.
-- [ ] Check analytics and download the CSV report.
-- [ ] Test forgot-password and password-reset emails.
-- [ ] Test desktop, tablet and mobile layouts; check forms, menus, tables and horizontal overflow.
-- [ ] Try accessing another user's records and role-restricted pages; confirm RLS blocks unauthorized access.
+- [ ] Add a donation history entry as a donor; confirm the interval notice appears for a recent donation.
+- [ ] Log in as admin; verify an unreviewed donor, disable/enable an account and manage request statuses.
+- [ ] Check analytics, change the donation interval and download the CSV report.
+- [ ] Test forgot-password and password-reset e-mails.
+- [ ] Test desktop, tablet and mobile layouts.
+- [ ] Try accessing another user's records and role-restricted pages; confirm RLS blocks unauthorised access.
 
-## Important limitations before a real-world launch
+## Screenshots
 
-- The seed data is fictional and the platform must clearly remain in demo mode during a university presentation.
-- Supabase email delivery, custom SMTP, domain, privacy policy, terms, monitoring, backups, abuse prevention/rate limiting and a formal security review still need project-owner configuration.
-- Admin verification is an account-review flag only; it is not medical verification or clearance.
-- The app is not a clinical compatibility engine. Hospitals/blood banks must confirm compatibility and donor eligibility.
-- Do not upload real patient identifiers, medical records or sensitive health details into the academic demo.
+Curated before/after screenshots from the UI audit (synthetic data, isolated stack) are in
+`docs/qa/screenshots/` and are discussed in `docs/qa/UI_UX_ASSESSMENT.md`.
 
-## Quality documentation
+| Admin analytics (after) | Public page, 390 px (after) |
+|---|---|
+| ![Admin analytics](docs/qa/screenshots/after/admin-analytics-1440.png) | ![Public page mobile](docs/qa/screenshots/after/public-home-390.png) |
 
-- `docs/qa/BASELINE_ASSESSMENT.md`: Milestone 0 audit, defects and security observations.
-- `docs/qa/REPOSITORY_RESTRUCTURING.md`: Milestone 1 restructuring record.
-- `docs/qa/BloodBridge_Test_Cases.csv`: test case register.
+## Contributors
+
+| Team member | Role (approved proposal) |
+|---|---|
+| Khansa Fayyaz | Project coordination, requirements and SRS; original Blood Bridge application and Supabase implementation (initial repository commits) |
+| Syeda Mahnoor | Database design; SQE improvement work in this repository (audit, restructuring, testing infrastructure, defect fixes, security, refactoring, UI/accessibility, documentation) |
+| Syeda Addus Nizami | UI wireframes, prototype and front-end implementation (per proposal) |
+| Iraj Dilawar | Back-end implementation (per proposal) |
+| Faiqa Arooj | Test plan, test cases, RTM, manual testing (per proposal) |
+| Kaneez Fatima | Automation scripts, defect log, regression testing, guides (per proposal) |
+
+Git authorship in this repository: Khansa Fayyaz (original upload) and Syeda Mahnoor (all later commits).
+Contributions by other members are recorded in the academic documents, not in this repository's history.
+
+## Known limitations
+
+- Demo/academic use only. No real patient, donor or contact data.
+- The blood-stock requirements (FR-08, FR-09, FR-11) are not implemented. The technology change from
+  Flask/MySQL/Playwright to Supabase/Selenium still needs instructor approval (recorded in the SQE report).
+- The fixes that need database migrations are live only after the owner applies `supabase/migrations/` to the project.
+- Automated tests emulate Supabase Auth and PostgREST; the Postman run against a hosted test project and usability
+  testing with people (NFR-02) are pending manual execution.
+- Supabase e-mail delivery, custom SMTP, rate limiting, monitoring and backups need project-owner configuration.
+- Admin review is an account flag, not medical verification. Hospitals and blood banks must confirm compatibility
+  and eligibility.
