@@ -1,0 +1,67 @@
+# ---- Local environment and secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- Node.js ----
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+
+# ---- Python caches and bytecode ----
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ---- Python virtual environments ----
+.venv/
+venv/
+env/
+ENV/
+
+# ---- Test runs, browser artifacts and reports ----
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+reports/
+test-results/
+screenshots/
+*.log
+junit*.xml
+/report.html
+geckodriver.log
+chromedriver.log
+
+# ---- Temporary files and archives ----
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+~$*
+*.zip
+
+# ---- Editors, IDEs and local tooling ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.sublime-workspace
+.claude/settings.local.json
+.claude-logs/
+
+# ---- Operating system ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Deployment tooling (local state) ----
+.netlify/
+.vercel/
+
+# ---- Local test databases and caches ----
+.cache/

@@ -1,0 +1,34 @@
+# Normalise line endings in the repository (LF in the index, native on checkout).
+* text=auto
+
+# Source and configuration files
+*.html text diff=html
+*.css  text diff=css
+*.js   text
+*.mjs  text
+*.json text
+*.toml text
+*.sql  text
+*.py   text diff=python
+*.md   text diff=markdown
+*.csv  text
+*.txt  text
+*.ini  text
+*.sh   text eol=lf
+
+# Binary files: never normalise or diff as text
+*.docx binary
+*.xlsx binary
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.woff binary
+*.woff2 binary
+*.zip  binary
+
+# Third-party browser bundle copied from node_modules by tools/vendor-supabase.mjs
+web/js/vendor/** -text -diff linguist-vendored

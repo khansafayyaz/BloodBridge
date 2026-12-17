@@ -1,0 +1,729 @@
+Summary,Issue Type,Priority,Status,Resolution,Component,Labels,Labels,Labels,External ID,Description
+[DEF-01] Start-up race resets the view the user opened,Bug,High,Done,Done,Initialisation,bloodbridge,severity-high,runtime-reproduced,DEF-01,"*Defect ID:* DEF-01 (legacy: ST-06 / DEF-01 (SQE report))
+*Severity:* High    *Verification:* Runtime-reproduced
+
+h3. Description
+init() awaits loadPublicData() and getSession() and then unconditionally calls showPublic(), overriding the login/signup view a user opened before initialisation finished.
+
+h3. Location
+{{web/js/app.js init(), showPublic()}}
+
+h3. Steps to reproduce
+1. Load the homepage. 2. Click 'Log in' before the Supabase requests complete. 3. Wait for initialisation to finish.
+
+h3. Expected result
+Login form stays visible; an invalid-login error is visible to the user.
+
+h3. Actual result
+About 4 s after load the public view replaces the login form; the error text is hidden (test_invalid_login times out).
+
+h3. Evidence
+M0 runtime reproduction; M3 deterministic reproduction with 2.5 s injected start-up latency (strict xfail); passes after fix
+
+h3. Correction
+Only show the public view after start-up if the user has not navigated to another view; render the session view only when a session exists.
+
+h3. Regression test
+{{tests/e2e/test_regression_defects.py::test_def01_login_view_survives_slow_startup}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-02] Contact section visible outside the public view,Bug,Medium,Done,Done,Layout,bloodbridge,severity-medium,runtime-reproduced,DEF-02,"*Defect ID:* DEF-02
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+#contact sits outside #public-view, so setView() never hides it; it is shown under the auth view and the signed-in dashboard.
+
+h3. Location
+{{web/index.html (#contact section); web/js/app.js setView()}}
+
+h3. Steps to reproduce
+1. Open the homepage. 2. Click 'Log in'. 3. Scroll down.
+
+h3. Expected result
+Only the authentication view is visible.
+
+h3. Actual result
+The public contact form is displayed beneath the login card.
+
+h3. Evidence
+M0 runtime probe: contact_section_visible_on_auth = true
+
+h3. Correction
+Move #contact inside #public-view (or toggle it in setView).
+
+h3. Regression test
+{{tests/e2e/test_regression_defects.py::test_def02_contact_hidden_outside_public_view}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-03] Missing favicon,Bug,Lowest,Done,Done,Static assets,bloodbridge,severity-low,runtime-reproduced,DEF-03,"*Defect ID:* DEF-03
+*Severity:* Low    *Verification:* Runtime-reproduced
+
+h3. Description
+No favicon is provided, so every page load logs a 404 for /favicon.ico in the console.
+
+h3. Location
+{{web/index.html <head>}}
+
+h3. Steps to reproduce
+Load the homepage with DevTools open.
+
+h3. Expected result
+No console errors on a clean load.
+
+h3. Actual result
+GET /favicon.ico -> 404 logged as a SEVERE console error.
+
+h3. Evidence
+M0/M1 browser console capture
+
+h3. Correction
+Add an SVG favicon and a <link rel=icon>.
+
+h3. Regression test
+{{tests/e2e/test_regression_defects.py::test_def03_no_console_errors_on_load}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-04] Automated tests not isolated or CI-ready,Bug,High,Done,Done,Test infrastructure,bloodbridge,severity-medium,code-confirmed,DEF-04,"*Defect ID:* DEF-04
+*Severity:* Medium    *Verification:* Code-confirmed
+
+h3. Description
+Original Selenium suite used a hard-coded Live Server URL, headed Chrome only, no readiness waits, committed bytecode, no dependency manifest, and sent real auth requests to the production Supabase project.
+
+h3. Location
+{{tests/e2e/*}}
+
+h3. Steps to reproduce
+Run the original suite on a clean machine or in CI.
+
+h3. Expected result
+Suite runs headless against an isolated backend with deterministic data.
+
+h3. Actual result
+Required manual Live Server setup; test_invalid_login contacted production.
+
+h3. Evidence
+Isolated stack, readiness signal, page objects, reports and CI (GitHub Actions run 49886269110: 202 passed, 8 skipped for Edge unavailable)
+
+h3. Correction
+Isolated test backend, readiness detection, fixtures, page objects, reports, CI.
+
+h3. Regression test
+{{tests/ (whole suite runs in CI)}}
+
+*Resolution status in repository:* Resolved (M3/M9)"
+[DEF-05] schema.sql cannot be re-run,Bug,Medium,Done,Done,Database,bloodbridge,severity-medium,runtime-reproduced,DEF-05,"*Defect ID:* DEF-05 (legacy: S-01)
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+create type statements have no existence guard; the second execution of the script aborts with 'type already exists', so the documented setup is not reproducible or upgradable.
+
+h3. Location
+{{supabase/schema.sql lines 4-6}}
+
+h3. Steps to reproduce
+Run supabase/schema.sql twice on the same database.
+
+h3. Expected result
+Script is idempotent or superseded by versioned migrations.
+
+h3. Actual result
+Second run fails at the first create type.
+
+h3. Evidence
+M3 test: second run failed with DuplicateObject type member_role already exists; two policies were also created without a preceding drop
+
+h3. Correction
+Guard type creation with DO blocks; introduce versioned migrations.
+
+h3. Regression test
+{{tests/db/test_schema.py::test_schema_is_idempotent}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-06] Request status transitions not enforced,Bug,High,Done,Done,Requests,bloodbridge,severity-medium,runtime-reproduced,DEF-06,"*Defect ID:* DEF-06 (legacy: S-02)
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+Admin UI offers Contacted/Fulfilled/Cancel for every request, and the RLS update policy allows any status value, so fulfilled or cancelled (terminal) requests can be re-opened. Requesters can also rewrite any column of their own request. Contradicts FR-10.
+
+h3. Location
+{{web/js/app.js renderAdminRequestTable(), setRequestStatus(); supabase/schema.sql update policy on blood_requests}}
+
+h3. Steps to reproduce
+1. As admin, mark a request Fulfilled. 2. Click Contacted on the same request.
+
+h3. Expected result
+Transition rejected; terminal states are immutable.
+
+h3. Actual result
+Status changes back to contacted.
+
+h3. Evidence
+M3 tests: 7 invalid transitions accepted (strict xfail); pass after migration 20261216100000
+
+h3. Correction
+Database trigger enforcing pending->contacted->fulfilled/cancelled, terminal states final; UI shows only valid actions.
+
+h3. Regression test
+{{tests/db/test_request_status_transitions.py}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-07] Fallback profile insert violates blood-group check,Bug,Low,Done,Done,Auth,bloodbridge,severity-low,runtime-reproduced,DEF-07,"*Defect ID:* DEF-07 (legacy: S-03)
+*Severity:* Low    *Verification:* Runtime-reproduced
+
+h3. Description
+When no profile row exists, loadSessionProfile() inserts blood_group '' for non-donors; the column check only accepts NULL or the eight groups, so the insert fails and the user cannot sign in.
+
+h3. Location
+{{web/js/app.js loadSessionProfile()}}
+
+h3. Steps to reproduce
+Sign in as a user whose profile row is missing (e.g. trigger disabled or deleted row).
+
+h3. Expected result
+Missing profile is created (requester with NULL blood group) or a clear message is shown.
+
+h3. Actual result
+Insert rejected by check constraint; error toast; user stuck.
+
+h3. Evidence
+Static analysis (check constraint vs '' value)
+
+h3. Correction
+Send null for empty blood group/age and never send role 'admin' from the client.
+
+h3. Regression test
+{{tests/e2e/test_regression_frontend.py::test_def07_missing_profile_is_recreated_on_sign_in}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-08] Unhandled asynchronous errors,Bug,Medium,Done,Done,Reliability,bloodbridge,severity-medium,runtime-reproduced,DEF-08,"*Defect ID:* DEF-08 (legacy: S-04)
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+refreshData() throws on any query error; ten call sites await it inside event handlers with no try/catch, producing unhandled promise rejections and no user feedback; form buttons stay usable mid-request.
+
+h3. Location
+{{web/js/app.js refreshData() and action handlers}}
+
+h3. Steps to reproduce
+Make any data query fail (e.g. backend returns 500) after submitting a form.
+
+h3. Expected result
+User sees an error message; UI stays consistent.
+
+h3. Actual result
+Unhandled promise rejection in console; no feedback.
+
+h3. Evidence
+E2E with injected HTTP 500 on notifications reload: console 'Uncaught Object: Injected test failure', no user feedback; passes after fix
+
+h3. Correction
+Central async action wrapper with error toast and in-flight state.
+
+h3. Regression test
+{{tests/e2e/test_regression_frontend.py::test_def08_backend_error_is_reported}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-09] Duplicate direct donor requests,Bug,Medium,Done,Done,Requests,bloodbridge,severity-medium,runtime-reproduced,DEF-09,"*Defect ID:* DEF-09 (legacy: S-05)
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+'Send request' inserts a new direct request on every click; there is no check for an existing open request to the same donor and no in-flight guard.
+
+h3. Location
+{{web/js/app.js sendDonorRequest(); supabase/schema.sql blood_requests}}
+
+h3. Steps to reproduce
+As requester, click 'Send request' on the same donor twice.
+
+h3. Expected result
+Second request rejected with a clear message.
+
+h3. Actual result
+Two identical open requests are created.
+
+h3. Evidence
+tests/db/test_integrity.py failed before migration (second open direct request accepted)
+
+h3. Correction
+Database guard against a second open direct request for the same requester/donor pair; disable button while sending.
+
+h3. Regression test
+{{tests/db/test_integrity.py::test_duplicate_open_direct_request_rejected}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-10] Sidebar help link does not navigate,Bug,Low,Done,Done,Navigation,bloodbridge,severity-low,runtime-reproduced,DEF-10,"*Defect ID:* DEF-10 (legacy: S-06)
+*Severity:* Low    *Verification:* Runtime-reproduced
+
+h3. Description
+'Visit help centre' (href=#faq) is intercepted and only shows a toast telling the user to read the project README.
+
+h3. Location
+{{web/js/app.js bindGlobal() #help-link}}
+
+h3. Steps to reproduce
+Sign in, click 'Visit help centre'.
+
+h3. Expected result
+Help content (FAQ) is shown.
+
+h3. Actual result
+Toast 'Please use the project README...' appears; nothing else happens.
+
+h3. Evidence
+Static analysis
+
+h3. Correction
+Open an in-app help panel with the existing FAQ content.
+
+h3. Regression test
+{{tests/e2e/test_regression_frontend.py::test_def10_help_link_shows_help}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-11] Inconsistent donor age limits,Bug,Low,Done,Done,Validation,bloodbridge,severity-low,runtime-reproduced,DEF-11,"*Defect ID:* DEF-11 (legacy: S-07)
+*Severity:* Low    *Verification:* Runtime-reproduced
+
+h3. Description
+Signup UI requires donor age 18-65 while the database accepts 18-100; profile editing has no age field. The approved documents do not define an age rule.
+
+h3. Location
+{{web/js/app.js renderAuth()/signup(); supabase/schema.sql profiles.age}}
+
+h3. Steps to reproduce
+Compare UI min/max with the database check.
+
+h3. Expected result
+Single documented rule enforced consistently.
+
+h3. Actual result
+UI 18-65, DB 18-100.
+
+h3. Evidence
+BVA test: donor age 66 accepted by the database before migration
+
+h3. Correction
+Adopt the range already presented to users by the original UI (18-65) as the single donor registration rule, enforce it in the database for new or changed donor rows only (existing rows untouched), and record it as a platform rule pending instructor confirmation, not as clinical eligibility.
+
+h3. Regression test
+{{tests/db/test_integrity.py::test_donor_age_boundaries}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-12] CSV formula injection in request report,Bug,Medium,Done,Done,Security,bloodbridge,severity-medium,runtime-reproduced,DEF-12,"*Defect ID:* DEF-12 (legacy: SEC-07)
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+exportReport() writes user-controlled hospital/city values verbatim; values starting with =, +, -, @ are interpreted as formulas by spreadsheet software.
+
+h3. Location
+{{web/js/app.js downloadCSV()/exportReport()}}
+
+h3. Steps to reproduce
+Create a request with hospital '=HYPERLINK(""http://example.test"",""x"")'; admin downloads the CSV and opens it in Excel.
+
+h3. Expected result
+Cell shows the literal text.
+
+h3. Actual result
+Cell is evaluated as a formula.
+
+h3. Evidence
+Unit tests: 6 formula payloads passed through unchanged before the fix (tests/unit/csv.test.mjs)
+
+h3. Correction
+Prefix risky leading characters with an apostrophe when serialising.
+
+h3. Regression test
+{{tests/unit/csv.test.mjs}}
+
+*Resolution status in repository:* Resolved (M5)"
+[DEF-13] Unpinned third-party script without integrity,Bug,Medium,Done,Done,Security,bloodbridge,severity-medium,runtime-reproduced,DEF-13,"*Defect ID:* DEF-13 (legacy: SEC-05)
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+supabase-js is imported at runtime from jsDelivr using the floating major '@2' with no Subresource Integrity; any upstream release or CDN compromise changes the code that holds user sessions.
+
+h3. Location
+{{web/js/app.js import statement}}
+
+h3. Steps to reproduce
+Inspect network requests on page load.
+
+h3. Expected result
+Pinned, integrity-verified or self-hosted dependency.
+
+h3. Actual result
+Resolved to whatever 2.x is latest (2.120.1 observed).
+
+h3. Evidence
+M0 network capture
+
+h3. Correction
+Self-host the lockfile-pinned UMD build in web/js/vendor/.
+
+h3. Regression test
+{{tests/e2e/test_security_headers.py::test_no_third_party_scripts}}
+
+*Resolution status in repository:* Resolved (M5)"
+[DEF-14] Missing Content-Security-Policy and HSTS,Bug,Medium,Done,Done,Security,bloodbridge,severity-medium,code-confirmed,DEF-14,"*Defect ID:* DEF-14 (legacy: SEC-06)
+*Severity:* Medium    *Verification:* Code-confirmed
+
+h3. Description
+Netlify/Vercel headers set only nosniff, Referrer-Policy and Permissions-Policy; no CSP, HSTS or frame protection.
+
+h3. Location
+{{netlify.toml; vercel.json}}
+
+h3. Steps to reproduce
+Inspect deployment header configuration.
+
+h3. Expected result
+CSP restricting script/connect sources, HSTS, frame-ancestors none.
+
+h3. Actual result
+Not configured.
+
+h3. Evidence
+Static analysis
+
+h3. Correction
+Add CSP, HSTS, X-Frame-Options; test the app under the CSP locally.
+
+h3. Regression test
+{{tests/e2e/test_security_headers.py}}
+
+*Resolution status in repository:* Resolved (M5)"
+[DEF-15] Form labels not associated with inputs,Bug,Medium,Done,Done,Accessibility,bloodbridge,severity-medium,runtime-reproduced,DEF-15,"*Defect ID:* DEF-15
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+All 37 field labels are siblings of their inputs without for/id, so screen readers announce unlabeled fields (WCAG 1.3.1 / 4.1.2).
+
+h3. Location
+{{web/index.html contact form; web/js/app.js form templates}}
+
+h3. Steps to reproduce
+Inspect any form with an accessibility tree viewer.
+
+h3. Expected result
+Each input has an accessible name.
+
+h3. Actual result
+Inputs have no programmatic label (only placeholders on some).
+
+h3. Evidence
+Static analysis: 37 <label>, 0 with for=; UI audit: 37 unlabelled controls across 9 screens
+
+h3. Correction
+Associate labels with inputs (for/id).
+
+h3. Regression test
+{{tests/e2e/test_accessibility_ui.py::test_def15_public_and_auth_forms_have_accessible_names}}
+
+*Resolution status in repository:* Resolved (M7)"
+[DEF-16] Double submission creates duplicate requests,Bug,Medium,Done,Done,Requests,bloodbridge,severity-medium,runtime-reproduced,DEF-16,"*Defect ID:* DEF-16
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+Create-request, donation and contact forms keep their submit buttons enabled while the request is in flight; a double click submits twice.
+
+h3. Location
+{{web/js/app.js createRequest(), addDonation(), submitContact()}}
+
+h3. Steps to reproduce
+Double-click 'Submit blood request' on a slow connection.
+
+h3. Expected result
+One record created.
+
+h3. Actual result
+Suspected: two records.
+
+h3. Evidence
+E2E double click with 1.5 s injected insert latency created 2 requests; 1 after fix
+
+h3. Correction
+Disable submit buttons while an action is pending.
+
+h3. Regression test
+{{tests/e2e/test_regression_frontend.py::test_def16_double_submit_creates_one_request}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-17] Menu and icon buttons lack state and clear labels,Bug,Low,Done,Done,Accessibility,bloodbridge,severity-low,runtime-reproduced,DEF-17,"*Defect ID:* DEF-17
+*Severity:* Low    *Verification:* Runtime-reproduced
+
+h3. Description
+Mobile menu buttons have no aria-expanded/aria-controls; the notification bell uses a club glyph (♧) and the unread indicator is colour-only.
+
+h3. Location
+{{web/index.html header/topbar}}
+
+h3. Steps to reproduce
+Navigate with a screen reader.
+
+h3. Expected result
+Toggle state announced; meaningful icon/label.
+
+h3. Actual result
+State not exposed.
+
+h3. Evidence
+Static analysis (0 aria-expanded); test_def17 failed (no aria-expanded, club glyph)
+
+h3. Correction
+Add aria-expanded/aria-controls, accessible labels and a text unread count.
+
+h3. Regression test
+{{tests/e2e/test_accessibility_ui.py::test_def17_menu_and_notification_controls_are_accessible}}
+
+*Resolution status in repository:* Resolved (M7)"
+[DEF-18] Donor can change blood group after admin review,Bug,Low,To Do,,Profiles,bloodbridge,severity-low,needs-decision,DEF-18,"*Defect ID:* DEF-18
+*Severity:* Low    *Verification:* Suspected (needs business decision)
+
+h3. Description
+Profile edit lets a reviewed donor change blood group without resetting the review flag; requesters then see an unreviewed value labelled 'Reviewed profile'.
+
+h3. Location
+{{web/js/app.js saveProfile(); RLS profile update policy}}
+
+h3. Steps to reproduce
+Reviewed donor changes blood group in profile.
+
+h3. Expected result
+Needs decision: re-review or lock blood group.
+
+h3. Actual result
+Value changes; verified flag stays true.
+
+h3. Evidence
+Static analysis
+
+h3. Correction
+Record for instructor/product decision; do not change without approval.
+
+h3. Regression test
+{{—}}
+
+*Resolution status in repository:* Deferred"
+[DEF-19] Repository internals published with the website,Bug,Medium,Done,Done,Deployment,bloodbridge,severity-low,runtime-reproduced,DEF-19,"*Defect ID:* DEF-19 (legacy: SEC-04)
+*Severity:* Low    *Verification:* Runtime-reproduced
+
+h3. Description
+Netlify/Vercel published the whole app folder including tests, schema, seed script and README.
+
+h3. Location
+{{netlify.toml; vercel.json (before M1)}}
+
+h3. Steps to reproduce
+Request /supabase/schema.sql on the deployed site.
+
+h3. Expected result
+404.
+
+h3. Actual result
+Served (before M1).
+
+h3. Evidence
+M1 verification: 404 for all non-web paths
+
+h3. Correction
+Publish only web/.
+
+h3. Regression test
+{{M1 validation; tests/e2e/test_security_headers.py}}
+
+*Resolution status in repository:* Resolved (M1, 65b15f8)"
+[DEF-20] Contact form throws after a successful submission,Bug,Medium,Done,Done,Contact form,bloodbridge,severity-medium,runtime-reproduced,DEF-20,"*Defect ID:* DEF-20
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+submitContact() calls event.currentTarget.reset() after awaiting the insert; currentTarget is null once the event has finished dispatching, so a TypeError is thrown, the form is not cleared and the visitor never sees the confirmation (the message is stored).
+
+h3. Location
+{{web/js/app.js submitContact()}}
+
+h3. Steps to reproduce
+1. Open the homepage. 2. Fill in the contact form with valid data. 3. Submit.
+
+h3. Expected result
+Form clears and 'Thank you. Your message has been submitted.' is shown.
+
+h3. Actual result
+Console: Uncaught TypeError: Cannot read properties of null (reading 'reset'); no confirmation shown.
+
+h3. Evidence
+Found while fixing DEF-08; reproduced by tests/e2e/test_regression_frontend.py::test_def20_contact_form_confirms_submission (failed with the TypeError in the captured console)
+
+h3. Correction
+Keep a reference to the form element before awaiting.
+
+h3. Regression test
+{{tests/e2e/test_regression_frontend.py::test_def20_contact_form_confirms_submission}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-21] Sidebar 'Sign out' unreachable on short screens,Bug,Medium,Done,Done,Layout,bloodbridge,severity-medium,runtime-reproduced,DEF-21,"*Defect ID:* DEF-21
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+.sidebar is sticky with height 100vh and no overflow handling, so on viewports shorter than the sidebar content (e.g. 1366x768 laptops with browser chrome) the bottom of the sidebar, including 'Sign out', is clipped and cannot be scrolled to.
+
+h3. Location
+{{web/css/styles.css .sidebar}}
+
+h3. Steps to reproduce
+1. Resize the browser to 1280x650. 2. Sign in. 3. Try to reach 'Sign out' in the sidebar.
+
+h3. Expected result
+Sign out can be reached and clicked.
+
+h3. Actual result
+Button lies below the viewport; clicking at its position hits another element (Selenium ElementClickInterceptedException at y=607 with a 498 px viewport).
+
+h3. Evidence
+Found by tests/e2e/test_requirements_features.py; reproduced by test_def21 with the CSS fix stashed
+
+h3. Correction
+Allow the sidebar to scroll (overflow-y: auto).
+
+h3. Regression test
+{{tests/e2e/test_regression_frontend.py::test_def21_sign_out_reachable_on_short_screens}}
+
+*Resolution status in repository:* Resolved (M4)"
+[DEF-22] 'Log in' hidden on mobile,Bug,Medium,Done,Done,Navigation,bloodbridge,severity-medium,runtime-reproduced,DEF-22,"*Defect ID:* DEF-22
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+A media query hides the header 'Log in' button at widths <= 760 px and the mobile menu only contains page anchors, so phone users can reach login only through the signup page link.
+
+h3. Location
+{{web/css/styles.css @media(max-width:760px) .header-actions .btn-quiet}}
+
+h3. Steps to reproduce
+Open the site at 390 px width and look for a way to log in.
+
+h3. Expected result
+A visible 'Log in' control.
+
+h3. Actual result
+No login control in the header or mobile menu.
+
+h3. Evidence
+UI audit (tools/qa/ui_audit.py) could not click the header login at 360-390 px; test_def22 failed
+
+h3. Correction
+Keep a compact 'Log in' button visible at all widths.
+
+h3. Regression test
+{{tests/e2e/test_accessibility_ui.py::test_def22_login_available_on_mobile}}
+
+*Resolution status in repository:* Resolved (M7)"
+[DEF-23] Public site header shown inside the signed-in workspace,Bug,Medium,Done,Done,Layout,bloodbridge,severity-medium,runtime-reproduced,DEF-23,"*Defect ID:* DEF-23
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+The public .site-header (site navigation, 'Log in', 'Join as donor') is outside the view containers, so it stays visible on the authentication view and above the signed-in workspace: duplicate logos and menus, and a 'Log in' button for a signed-in user.
+
+h3. Location
+{{web/index.html .site-header; core/views.js setView()}}
+
+h3. Steps to reproduce
+Sign in as any role and look at the top of the page.
+
+h3. Expected result
+Only the workspace chrome is shown when signed in.
+
+h3. Actual result
+Public header with Log in / Join as donor remains above the dashboard (two hamburger menus on mobile).
+
+h3. Evidence
+UI audit screenshots (before); test_def23 failed
+
+h3. Correction
+setView() hides the public header outside the public view.
+
+h3. Regression test
+{{tests/e2e/test_accessibility_ui.py::test_def23_public_header_hidden_when_signed_in}}
+
+*Resolution status in repository:* Resolved (M7)"
+[DEF-24] Keyboard focus indicator nearly invisible on form fields,Bug,Medium,Done,Done,Accessibility,bloodbridge,severity-medium,runtime-reproduced,DEF-24,"*Defect ID:* DEF-24
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+Inputs remove the outline and use a 3 px box-shadow at about 6 % opacity on focus, so keyboard users cannot see which field has focus (WCAG 2.4.7).
+
+h3. Location
+{{web/css/styles.css input:focus rules}}
+
+h3. Steps to reproduce
+Tab into any form field.
+
+h3. Expected result
+A clearly visible focus indicator.
+
+h3. Actual result
+Outline none; faint shadow only.
+
+h3. Evidence
+UI audit focus-style probe; test_def24 failed
+
+h3. Correction
+Global :focus-visible outline (3 px, #1d4ed8) for all controls.
+
+h3. Regression test
+{{tests/e2e/test_accessibility_ui.py::test_def24_keyboard_focus_is_visible}}
+
+*Resolution status in repository:* Resolved (M7)"
+[DEF-25] Text contrast below WCAG AA,Bug,Medium,Done,Done,Accessibility,bloodbridge,severity-medium,runtime-reproduced,DEF-25,"*Defect ID:* DEF-25
+*Severity:* Medium    *Verification:* Runtime-reproduced
+
+h3. Description
+About 40 grey text colours (labels, captions, table headers, helper text, the base --muted token #77818d) have contrast ratios of 2.4:1 to 4.3:1 on white; chart labels were 8 px.
+
+h3. Location
+{{web/css/styles.css colour declarations}}
+
+h3. Steps to reproduce
+Measure rendered text contrast on the public page and admin workspace.
+
+h3. Expected result
+Normal text >= 4.5:1, large text >= 3:1.
+
+h3. Actual result
+42 failing text elements on the public page and 80 in the admin workspace (4 pages).
+
+h3. Evidence
+Rendered-contrast check (CONTRAST_JS) per text element; test_def25 failed at 390/1440 px
+
+h3. Correction
+Accessible --muted token and darker text colours; restructured chart labels
+
+h3. Regression test
+{{tests/e2e/test_accessibility_ui.py::test_def25_public_text_contrast_meets_wcag_aa}}
+
+*Resolution status in repository:* Resolved (M7)"
+[DEF-26] Unknown statistics displayed as 0,Bug,Low,Done,Done,Public homepage,bloodbridge,severity-low,code-confirmed,DEF-26,"*Defect ID:* DEF-26
+*Severity:* Low    *Verification:* Code-confirmed
+
+h3. Description
+The stats band starts at 0 and updatePublicStats() renders 0 when the statistics RPC fails, presenting an unknown figure as 'no donors / no requests'.
+
+h3. Location
+{{web/index.html stats band; features/public.js updatePublicStats()}}
+
+h3. Steps to reproduce
+Load the homepage while the statistics RPC fails or is slow.
+
+h3. Expected result
+A neutral placeholder until real counts arrive.
+
+h3. Actual result
+'0 Registered donors' etc.
+
+h3. Evidence
+Code reading during the UI audit (initial markup and renderer); not executed before the fix
+
+h3. Correction
+publicStats is null until loaded; counters show '—'.
+
+h3. Regression test
+{{tests/e2e/test_regression_frontend.py::test_public_statistics_not_shown_as_zero_when_unavailable}}
+
+*Resolution status in repository:* Resolved (M7)"
